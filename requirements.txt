@@ -1,0 +1,11 @@
+# Core required external dependencies (recorded from verified .venv installation)
+duckdb==2.0.1
+numpy==2.5.5
+openpyxl==3.1.5
+pandas==3.1.2
+plotly==7.2.0
+prefect==3.9.8
+pyarrow==26.0.1
+pytest==9.2.0
+requests==2.34.2
+streamlit==1.68.0

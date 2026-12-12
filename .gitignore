@@ -1,0 +1,109 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.envrc
+
+# Python bytecode and cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.mypy_cache/
+.ruff_cache/
+
+# Build artifacts and package metadata
+build/
+dist/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Generated datasets (preserve directory structure via .gitkeep)
+data/source/clean/*
+!data/source/clean/.gitkeep
+data/source/dirty/*
+!data/source/dirty/.gitkeep
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/rejected/*
+!data/rejected/.gitkeep
+
+# Parquet files
+*.parquet
+
+# DuckDB warehouse files
+warehouse/*
+!warehouse/.gitkeep
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp
+
+# Generated SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Logs
+logs/*
+!logs/.gitkeep
+*.log
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+
+# Prefect local files
+.prefect/
+prefect-*.db
+
+# Pytest cache and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.tox/
+.nox/
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+desktop.ini
+$RECYCLE.BIN/
+
+# IDE-specific local files
+.vscode/
+.idea/
+*.iml
+.spyderproject
+.spyproject
+.ipynb_checkpoints/

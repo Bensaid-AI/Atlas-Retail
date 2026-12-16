@@ -1,1 +1,2 @@
-"""Custom exception hierarchy for Atlas Retail."""
+class ExtractionError(Exception):
+    pass

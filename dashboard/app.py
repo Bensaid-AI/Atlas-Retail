@@ -1,1 +1,91 @@
-"""Streamlit dashboard entry point for Atlas Retail."""
+"""Main Streamlit entry point and navigation shell for Atlas Retail BI.
+
+Run from the project root:
+    streamlit run dashboard/app.py
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import streamlit as st
+
+# Ensure the project root is importable when launched via `streamlit run dashboard/app.py`.
+DASHBOARD_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = DASHBOARD_DIR.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from dashboard.components.layout import load_styles, render_sidebar_footer  # noqa: E402
+
+PAGES_DIR = DASHBOARD_DIR / "pages"
+LOGO_PATH = DASHBOARD_DIR / "styles" / "atlas_logo.svg"
+ICON_PATH = DASHBOARD_DIR / "styles" / "atlas_icon.svg"
+
+
+def main() -> None:
+    """Configure the Streamlit app shell, branding, and multi-page navigation."""
+    st.set_page_config(
+        page_title="Atlas Retail",
+        page_icon=str(ICON_PATH) if ICON_PATH.is_file() else ":material/analytics:",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+
+    load_styles()
+
+    if LOGO_PATH.is_file():
+        st.logo(
+            str(LOGO_PATH),
+            size="large",
+            icon_image=str(ICON_PATH) if ICON_PATH.is_file() else None,
+        )
+
+    navigation = st.navigation(
+        {
+            "Analytics": [
+                st.Page(
+                    PAGES_DIR / "executive_overview.py",
+                    title="Executive Overview",
+                    icon=":material/dashboard:",
+                    url_path="executive-overview",
+                    default=True,
+                ),
+                st.Page(
+                    PAGES_DIR / "product_performance.py",
+                    title="Product Performance",
+                    icon=":material/inventory_2:",
+                    url_path="product-performance",
+                ),
+                st.Page(
+                    PAGES_DIR / "store_performance.py",
+                    title="Store Performance",
+                    icon=":material/storefront:",
+                    url_path="store-performance",
+                ),
+                st.Page(
+                    PAGES_DIR / "customer_analytics.py",
+                    title="Customer Analytics",
+                    icon=":material/groups:",
+                    url_path="customer-analytics",
+                ),
+            ],
+            "Data Governance": [
+                st.Page(
+                    PAGES_DIR / "data_quality.py",
+                    title="Data Quality & Detail",
+                    icon=":material/fact_check:",
+                    url_path="data-quality",
+                ),
+            ],
+        },
+        position="sidebar",
+    )
+
+    render_sidebar_footer()
+    navigation.run()
+
+
+if __name__ == "__main__":
+    main()

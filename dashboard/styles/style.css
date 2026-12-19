@@ -1,0 +1,250 @@
+/* Atlas Retail — Corporate Business Intelligence Theme */
+
+:root {
+    --atlas-navy: #173D58;
+    --atlas-navy-dark: #112F45;
+    --atlas-blue: #2878A8;
+    --atlas-blue-soft: #EBF4FA;
+    --atlas-bg: #F5F7FA;
+    --atlas-surface: #FFFFFF;
+    --atlas-border: #DCE4EC;
+    --atlas-text: #1E293B;
+    --atlas-text-muted: #526477;
+    --atlas-text-subtle: #64748B;
+}
+
+/* Global typography & light workspace background */
+html,
+body,
+[class*="css"] {
+    font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--atlas-text);
+}
+
+.stApp,
+[data-testid="stAppViewContainer"] {
+    background-color: var(--atlas-bg);
+}
+
+[data-testid="stHeader"] {
+    background-color: rgba(245, 247, 250, 0.92);
+    border-bottom: 1px solid var(--atlas-border);
+}
+
+/* Main content spacing & max width balance */
+.main .block-container,
+[data-testid="stMainBlockContainer"] {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+    max-width: 1440px;
+}
+
+/* Sidebar — Corporate Navy */
+section[data-testid="stSidebar"] {
+    background-color: var(--atlas-navy);
+    border-right: 1px solid var(--atlas-navy-dark);
+}
+
+section[data-testid="stSidebar"] > div:first-child {
+    background-color: var(--atlas-navy);
+}
+
+/* Sidebar logo container */
+[data-testid="stSidebarHeader"] {
+    padding: 1.25rem 1rem 0.75rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    margin-bottom: 0.75rem;
+}
+
+/* Sidebar collapse button visibility on navy */
+[data-testid="stSidebarHeader"] button {
+    color: #D7E6F2;
+}
+
+[data-testid="stSidebarHeader"] button:hover {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Sidebar section headers (from st.navigation mapping) */
+[data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"],
+[data-testid="stSidebarNavSeparator"] {
+    color: #9CC0DA;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.9rem 0.75rem 0.35rem 0.75rem;
+}
+
+/* Navigation links */
+[data-testid="stSidebarNav"] a,
+[data-testid="stSidebarNavLink"] {
+    color: #E2ECF5 !important;
+    border-radius: 6px;
+    padding: 0.52rem 0.75rem;
+    margin: 0.15rem 0.5rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    border-left: 3px solid transparent;
+}
+
+[data-testid="stSidebarNav"] a span,
+[data-testid="stSidebarNavLink"] span,
+[data-testid="stSidebarNavLink"] p {
+    color: inherit !important;
+}
+
+[data-testid="stSidebarNav"] a:hover,
+[data-testid="stSidebarNavLink"]:hover {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #FFFFFF !important;
+}
+
+/* Active navigation item */
+[data-testid="stSidebarNav"] a[aria-current="page"],
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+    background-color: var(--atlas-blue) !important;
+    color: #FFFFFF !important;
+    font-weight: 600;
+    border-left: 3px solid #A9D3EC;
+}
+
+/* Sidebar general text & footer */
+section[data-testid="stSidebar"] .atlas-sidebar-meta {
+    margin-top: 1.5rem;
+    padding: 1rem 0.9rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    color: #B6D2E6;
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
+    color: #FFFFFF;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+/* Page header card */
+.atlas-page-header {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-top: 4px solid var(--atlas-navy);
+    border-radius: 10px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.06);
+}
+
+.atlas-eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--atlas-blue);
+    margin: 0 0 0.35rem 0;
+}
+
+.atlas-page-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--atlas-navy);
+    margin: 0 0 0.45rem 0;
+    line-height: 1.25;
+}
+
+.atlas-page-description {
+    font-size: 0.98rem;
+    color: var(--atlas-text-muted);
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Placeholder content card */
+.atlas-placeholder-card {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-radius: 10px;
+    padding: 2rem 2rem 1.75rem 2rem;
+    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
+}
+
+.atlas-status-badge {
+    display: inline-block;
+    background-color: var(--atlas-blue-soft);
+    color: var(--atlas-navy);
+    border: 1px solid #C5DEEE;
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+}
+
+.atlas-placeholder-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--atlas-navy);
+    margin: 0 0 0.5rem 0;
+}
+
+.atlas-placeholder-text {
+    font-size: 0.95rem;
+    color: var(--atlas-text-muted);
+    margin: 0 0 1.25rem 0;
+    line-height: 1.6;
+    max-width: 72ch;
+}
+
+.atlas-planned-box {
+    background-color: var(--atlas-bg);
+    border: 1px dashed #B9CAD9;
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+}
+
+.atlas-planned-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--atlas-text-subtle);
+    margin: 0 0 0.6rem 0;
+}
+
+.atlas-planned-list {
+    margin: 0;
+    padding-left: 1.2rem;
+    color: var(--atlas-text);
+    font-size: 0.92rem;
+    line-height: 1.75;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .main .block-container,
+    [data-testid="stMainBlockContainer"] {
+        padding-left: 1rem;
+        padding-right: 1rem;
+        padding-top: 1.25rem;
+    }
+
+    .atlas-page-header {
+        padding: 1.2rem;
+    }
+
+    .atlas-page-title {
+        font-size: 1.45rem;
+    }
+
+    .atlas-placeholder-card {
+        padding: 1.35rem;
+    }
+}

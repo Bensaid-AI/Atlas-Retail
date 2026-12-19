@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 44" width="240" height="44" role="img" aria-label="Atlas Retail">
-  <!-- Geometric brand mark -->
-  <rect x="2" y="4" width="36" height="36" rx="8" fill="#2878A8"/>
-  <path d="M20 11L30 31H24.8L20 20.6L15.2 31H10L20 11Z" fill="#FFFFFF"/>
-  <rect x="16.5" y="25.5" width="7" height="3" rx="1" fill="#A9D3EC"/>
-  <!-- Wordmark -->
-  <text x="48" y="22" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16.5" font-weight="700" fill="#FFFFFF" letter-spacing="0.2">Atlas Retail</text>
-  <text x="48" y="36" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="10.5" font-weight="500" fill="#B6D2E6" letter-spacing="1.1">BUSINESS INTELLIGENCE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" width="220" height="44" role="img" aria-label="Atlas Retail">
+  <!-- Circular black brand mark matching minimalist sidebar design -->
+  <circle cx="22" cy="22" r="18" fill="#111111"/>
+  <path d="M22 11L30.5 30H26L22 20.4L18 30H13.5L22 11Z" fill="#FFFFFF"/>
+  <rect x="19" y="25" width="6" height="2.6" rx="1.3" fill="#D1D5DB"/>
+  <!-- Clean dark wordmark -->
+  <text x="50" y="28" font-family="Segoe UI, Inter, -apple-system, Arial, sans-serif" font-size="20" font-weight="700" fill="#111111" letter-spacing="-0.3">Atlas Retail</text>
 </svg>

@@ -72,10 +72,10 @@ body,
     max-width: 1440px;
 }
 
-/* Sidebar — Corporate Navy */
+/* Sidebar — Minimalist White with Black Pill Active State */
 section[data-testid="stSidebar"] {
-    background-color: var(--atlas-navy);
-    border-right: 1px solid var(--atlas-navy-dark);
+    background-color: #FFFFFF;
+    border-right: 1px solid #ECEEF2;
 }
 
 section[data-testid="stSidebar"][data-collapsed="false"] {
@@ -83,58 +83,62 @@ section[data-testid="stSidebar"][data-collapsed="false"] {
 }
 
 section[data-testid="stSidebar"] > div:first-child {
-    background-color: var(--atlas-navy);
+    background-color: #FFFFFF;
 }
 
 /* Sidebar logo container */
 [data-testid="stSidebarHeader"] {
-    padding: 1.25rem 1rem 0.75rem 1rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    margin-bottom: 0.75rem;
+    padding: 1.4rem 1.15rem 1rem 1.15rem;
+    border-bottom: none;
+    margin-bottom: 0.25rem;
 }
 
-/* Sidebar collapse button visibility on navy */
+/* Sidebar collapse button visibility on white sidebar */
 [data-testid="stSidebarHeader"] button,
 [data-testid="stSidebarCollapseButton"] button {
-    color: #E2ECF5 !important;
+    color: #4B5563 !important;
+    border-radius: 999px !important;
     visibility: visible !important;
     opacity: 1 !important;
 }
 
 [data-testid="stSidebarCollapseButton"] span,
 [data-testid="stSidebarCollapseButton"] svg {
-    color: #E2ECF5 !important;
-    fill: #E2ECF5 !important;
+    color: #4B5563 !important;
+    fill: #4B5563 !important;
 }
 
 [data-testid="stSidebarHeader"] button:hover,
 [data-testid="stSidebarCollapseButton"] button:hover {
-    color: #FFFFFF !important;
-    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #111111 !important;
+    background-color: #F3F4F6 !important;
 }
 
 /* Sidebar section headers (from st.navigation mapping) */
 [data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"],
 [data-testid="stSidebarNavSeparator"] {
-    color: #9CC0DA;
-    font-size: 0.7rem;
+    color: #9CA3AF;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    padding: 0.9rem 0.75rem 0.35rem 0.75rem;
+    padding: 0.85rem 1.15rem 0.35rem 1.15rem;
 }
 
-/* Navigation links */
+/* Navigation links — spacious rounded pills */
 [data-testid="stSidebarNav"] a,
 [data-testid="stSidebarNavLink"] {
-    color: #E2ECF5 !important;
-    border-radius: 6px;
-    padding: 0.52rem 0.75rem;
-    margin: 0.15rem 0.5rem;
-    font-size: 0.92rem;
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: #374151 !important;
+    border-radius: 999px !important;
+    padding: 0.68rem 1.15rem !important;
+    margin: 0.2rem 0.75rem !important;
+    font-size: 0.94rem;
     font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
-    border-left: 3px solid transparent;
+    border-left: none !important;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 [data-testid="stSidebarNav"] a span,
@@ -145,29 +149,49 @@ section[data-testid="stSidebar"] > div:first-child {
 
 [data-testid="stSidebarNav"] a:hover,
 [data-testid="stSidebarNavLink"]:hover {
-    background-color: rgba(255, 255, 255, 0.10) !important;
-    color: #FFFFFF !important;
+    background-color: #F3F4F6 !important;
+    color: #111111 !important;
 }
 
-/* Active navigation item */
+/* Active navigation item — solid black pill with right chevron */
 [data-testid="stSidebarNav"] a[aria-current="page"],
 [data-testid="stSidebarNavLink"][aria-current="page"] {
-    background-color: var(--atlas-blue) !important;
+    background-color: #111111 !important;
     color: #FFFFFF !important;
     font-weight: 600;
-    border-left: 3px solid #A9D3EC;
+    box-shadow: 0 4px 12px rgba(17, 17, 17, 0.18);
+    padding-right: 2.2rem !important;
 }
 
-/* Sidebar general text & footer */
+[data-testid="stSidebarNav"] a[aria-current="page"]:hover,
+[data-testid="stSidebarNavLink"][aria-current="page"]:hover {
+    background-color: #1F1F1F !important;
+    color: #FFFFFF !important;
+}
+
+[data-testid="stSidebarNav"] a[aria-current="page"]::after,
+[data-testid="stSidebarNavLink"][aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    right: 1.15rem;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-top: 1.8px solid #FFFFFF;
+    border-right: 1.8px solid #FFFFFF;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+/* Sidebar filter controls & metadata styled to match white minimalist sidebar */
 section[data-testid="stSidebar"] .atlas-sidebar-divider {
     height: 1px;
-    background-color: rgba(255, 255, 255, 0.14);
-    margin: 0.9rem 0.25rem 0.75rem 0.25rem;
+    background-color: #ECEEF2;
+    margin: 1rem 0.75rem 0.85rem 0.75rem;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-section-label {
-    color: #9CC0DA;
-    font-size: 0.7rem;
+    color: #9CA3AF;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -175,74 +199,155 @@ section[data-testid="stSidebar"] .atlas-sidebar-section-label {
 }
 
 section[data-testid="stSidebar"] .atlas-filter-group-label {
-    color: #FFFFFF;
-    font-size: 0.85rem;
+    color: #111111;
+    font-size: 0.84rem;
     font-weight: 600;
     margin: 0.2rem 0 0.35rem 0;
 }
 
 section[data-testid="stSidebar"] .atlas-filter-hint {
-    color: #B6D2E6;
+    color: #6B7280;
     font-size: 0.73rem;
     margin: -0.35rem 0 0.8rem 0;
 }
 
-/* Crisp light labels for sidebar filter widgets on navy background */
+/* Crisp dark labels for sidebar filter widgets on white background */
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] label,
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: #E2ECF5 !important;
+    color: #374151 !important;
     font-size: 0.82rem !important;
     font-weight: 500 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stDateInput"] input {
-    background-color: #FFFFFF !important;
-    color: var(--atlas-text) !important;
-    border-radius: 6px;
+    background-color: #F9FAFB !important;
+    color: #111111 !important;
+    border-radius: 10px;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
-    background-color: #FFFFFF !important;
-    color: var(--atlas-text) !important;
-    border-radius: 6px;
-    border-color: rgba(255, 255, 255, 0.25) !important;
+    background-color: #F9FAFB !important;
+    color: #111111 !important;
+    border-radius: 10px;
+    border-color: #E5E7EB !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background-color: var(--atlas-blue) !important;
+    background-color: #111111 !important;
     color: #FFFFFF !important;
+    border-radius: 999px !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button {
-    background-color: rgba(255, 255, 255, 0.12) !important;
-    color: #FFFFFF !important;
-    border: 1px solid rgba(255, 255, 255, 0.32) !important;
-    border-radius: 6px;
+    background-color: #FFFFFF !important;
+    color: #111111 !important;
+    border: 1px solid #111111 !important;
+    border-radius: 999px !important;
     font-weight: 600;
-    margin-top: 0.35rem;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    margin-top: 0.4rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    background-color: var(--atlas-blue) !important;
-    border-color: #A9D3EC !important;
+    background-color: #111111 !important;
+    border-color: #111111 !important;
     color: #FFFFFF !important;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-meta {
     margin-top: 1.5rem;
-    padding: 1rem 0.9rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    color: #B6D2E6;
+    padding: 1rem 0.75rem 0.5rem 0.75rem;
+    border-top: 1px solid #ECEEF2;
+    color: #6B7280;
     font-size: 0.78rem;
     line-height: 1.5;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
-    color: #FFFFFF;
-    font-weight: 600;
+    color: #111111;
+    font-weight: 700;
     display: block;
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.15rem;
+}
+
+/* KPI summary cards */
+.atlas-kpi-section {
+    margin-bottom: 1.4rem;
+}
+
+.atlas-section-heading {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--atlas-text-subtle);
+    margin: 0 0 0.75rem 0;
+}
+
+.atlas-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.atlas-kpi-card {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-top: 4px solid var(--atlas-navy);
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.06);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 118px;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.atlas-kpi-card:hover {
+    box-shadow: 0 4px 12px rgba(23, 61, 88, 0.10);
+    transform: translateY(-1px);
+}
+
+.atlas-kpi-card--navy {
+    border-top-color: var(--atlas-navy);
+}
+
+.atlas-kpi-card--blue {
+    border-top-color: var(--atlas-blue);
+}
+
+.atlas-kpi-label {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--atlas-text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.atlas-kpi-value {
+    font-size: 1.62rem;
+    font-weight: 700;
+    color: var(--atlas-navy);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.45rem;
+    word-break: break-word;
+}
+
+.atlas-kpi-subtitle {
+    font-size: 0.8rem;
+    color: var(--atlas-text-subtle);
+    line-height: 1.35;
+}
+
+/* Chart card container styling (matches KPI & header cards) */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
 }
 
 /* Temporary filter validation card */
@@ -433,6 +538,12 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 /* Responsive adjustments */
+@media (max-width: 1100px) {
+    .atlas-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 @media (max-width: 768px) {
     .main .block-container,
     [data-testid="stMainBlockContainer"] {
@@ -451,5 +562,13 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
     .atlas-placeholder-card {
         padding: 1.35rem;
+    }
+
+    .atlas-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .atlas-kpi-value {
+        font-size: 1.4rem;
     }
 }

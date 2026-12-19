@@ -17,6 +17,7 @@ PROJECT_ROOT = DASHBOARD_DIR.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from dashboard.components.filters import render_global_filters  # noqa: E402
 from dashboard.components.layout import load_styles, render_sidebar_footer  # noqa: E402
 
 PAGES_DIR = DASHBOARD_DIR / "pages"
@@ -83,6 +84,7 @@ def main() -> None:
         position="sidebar",
     )
 
+    render_global_filters()
     render_sidebar_footer()
     navigation.run()
 

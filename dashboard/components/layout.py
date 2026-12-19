@@ -79,7 +79,7 @@ def render_sidebar_footer() -> None:
             <strong>Atlas Retail BI</strong>
             Business Intelligence Dashboard<br/>
             Source: DuckDB Star Schema (Read-Only)<br/>
-            Stage: Structure &amp; Navigation
+            Stage: Global Filters
         </div>
         """,
         unsafe_allow_html=True,

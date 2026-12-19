@@ -1,5 +1,6 @@
 """Product Performance page placeholder for Atlas Retail BI."""
 
+from dashboard.components.filters import render_filter_status
 from dashboard.components.layout import render_page_header, render_placeholder_section
 
 render_page_header(
@@ -7,6 +8,8 @@ render_page_header(
     description="Product and category performance.",
     section="Analytics",
 )
+
+render_filter_status()
 
 render_placeholder_section(
     heading="Visualizations Coming Soon",

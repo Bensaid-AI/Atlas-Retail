@@ -27,8 +27,39 @@ body,
 }
 
 [data-testid="stHeader"] {
-    background-color: rgba(245, 247, 250, 0.92);
+    background-color: rgba(245, 247, 250, 0.96);
     border-bottom: 1px solid var(--atlas-border);
+    z-index: 999;
+}
+
+/* Always keep the expand-sidebar button clearly visible on light header */
+[data-testid="stExpandSidebarButton"],
+[data-testid="stExpandSidebarButton"] button,
+[data-testid="stHeader"] [data-testid="stExpandSidebarButton"] {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    color: var(--atlas-navy) !important;
+    background-color: #FFFFFF !important;
+    border: 1px solid var(--atlas-border) !important;
+    border-radius: 6px !important;
+    padding: 0.25rem !important;
+    margin-left: 0.5rem !important;
+}
+
+[data-testid="stExpandSidebarButton"] span,
+[data-testid="stExpandSidebarButton"] svg,
+[data-testid="stExpandSidebarButton"] * {
+    color: var(--atlas-navy) !important;
+    fill: var(--atlas-navy) !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stExpandSidebarButton"]:hover,
+[data-testid="stExpandSidebarButton"] button:hover {
+    background-color: var(--atlas-blue-soft) !important;
+    border-color: var(--atlas-blue) !important;
 }
 
 /* Main content spacing & max width balance */
@@ -47,6 +78,10 @@ section[data-testid="stSidebar"] {
     border-right: 1px solid var(--atlas-navy-dark);
 }
 
+section[data-testid="stSidebar"][data-collapsed="false"] {
+    min-width: 280px;
+}
+
 section[data-testid="stSidebar"] > div:first-child {
     background-color: var(--atlas-navy);
 }
@@ -59,13 +94,23 @@ section[data-testid="stSidebar"] > div:first-child {
 }
 
 /* Sidebar collapse button visibility on navy */
-[data-testid="stSidebarHeader"] button {
-    color: #D7E6F2;
+[data-testid="stSidebarHeader"] button,
+[data-testid="stSidebarCollapseButton"] button {
+    color: #E2ECF5 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
 }
 
-[data-testid="stSidebarHeader"] button:hover {
-    color: #FFFFFF;
-    background-color: rgba(255, 255, 255, 0.12);
+[data-testid="stSidebarCollapseButton"] span,
+[data-testid="stSidebarCollapseButton"] svg {
+    color: #E2ECF5 !important;
+    fill: #E2ECF5 !important;
+}
+
+[data-testid="stSidebarHeader"] button:hover,
+[data-testid="stSidebarCollapseButton"] button:hover {
+    color: #FFFFFF !important;
+    background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 /* Sidebar section headers (from st.navigation mapping) */
@@ -114,6 +159,76 @@ section[data-testid="stSidebar"] > div:first-child {
 }
 
 /* Sidebar general text & footer */
+section[data-testid="stSidebar"] .atlas-sidebar-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.14);
+    margin: 0.9rem 0.25rem 0.75rem 0.25rem;
+}
+
+section[data-testid="stSidebar"] .atlas-sidebar-section-label {
+    color: #9CC0DA;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0.25rem 0 0.65rem 0;
+}
+
+section[data-testid="stSidebar"] .atlas-filter-group-label {
+    color: #FFFFFF;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 0.2rem 0 0.35rem 0;
+}
+
+section[data-testid="stSidebar"] .atlas-filter-hint {
+    color: #B6D2E6;
+    font-size: 0.73rem;
+    margin: -0.35rem 0 0.8rem 0;
+}
+
+/* Crisp light labels for sidebar filter widgets on navy background */
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] label,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
+    color: #E2ECF5 !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stDateInput"] input {
+    background-color: #FFFFFF !important;
+    color: var(--atlas-text) !important;
+    border-radius: 6px;
+}
+
+section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+    color: var(--atlas-text) !important;
+    border-radius: 6px;
+    border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background-color: var(--atlas-blue) !important;
+    color: #FFFFFF !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stButton"] button {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.32) !important;
+    border-radius: 6px;
+    font-weight: 600;
+    margin-top: 0.35rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+    background-color: var(--atlas-blue) !important;
+    border-color: #A9D3EC !important;
+    color: #FFFFFF !important;
+}
+
 section[data-testid="stSidebar"] .atlas-sidebar-meta {
     margin-top: 1.5rem;
     padding: 1rem 0.9rem;
@@ -128,6 +243,96 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     font-weight: 600;
     display: block;
     margin-bottom: 0.2rem;
+}
+
+/* Temporary filter validation card */
+.atlas-filter-status-card {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
+    border-left: 4px solid var(--atlas-blue);
+    border-radius: 10px;
+    padding: 1.15rem 1.4rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
+}
+
+.atlas-filter-status-header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+}
+
+.atlas-filter-status-tag {
+    display: inline-block;
+    background-color: var(--atlas-blue-soft);
+    color: var(--atlas-navy);
+    border: 1px solid #C5DEEE;
+    border-radius: 999px;
+    padding: 0.18rem 0.65rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.atlas-filter-status-title {
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--atlas-navy);
+}
+
+.atlas-filter-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem 1rem;
+}
+
+.atlas-filter-status-item {
+    background-color: var(--atlas-bg);
+    border: 1px solid #E4EBF1;
+    border-radius: 6px;
+    padding: 0.55rem 0.75rem;
+}
+
+.atlas-filter-status-key {
+    display: block;
+    font-size: 0.71rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--atlas-text-subtle);
+    margin-bottom: 0.2rem;
+}
+
+.atlas-filter-status-val {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--atlas-text);
+    word-break: break-word;
+}
+
+.atlas-mono {
+    font-variant-numeric: tabular-nums;
+    color: var(--atlas-navy);
+}
+
+.atlas-filter-notice {
+    margin-top: 0.85rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 6px;
+    background-color: #FEF7E6;
+    border: 1px solid #F2D694;
+    color: #7A5200;
+    font-size: 0.86rem;
+}
+
+.atlas-filter-notice--error {
+    background-color: #FDF2F2;
+    border-color: #F5C2C2;
+    color: #991B1B;
 }
 
 /* Page header card */

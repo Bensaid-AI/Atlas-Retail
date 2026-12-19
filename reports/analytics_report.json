@@ -1,0 +1,180 @@
+{
+  "kpis": {
+    "net_revenue": 343078631.88,
+    "cogs": 273115811.01,
+    "gross_profit": 69962820.87,
+    "gross_margin": 20.392648905767814,
+    "order_count": 18995,
+    "average_order_value": 18061.523131350354,
+    "units_sold": 140945,
+    "active_customers": 1000,
+    "repeat_purchase_rate": 100.0,
+    "currency": "MAD"
+  },
+  "insights_report": {
+    "status": "ok",
+    "row_count": 47145,
+    "insights": [
+      {
+        "insight_id": "top_revenue_category",
+        "category": "revenue",
+        "title": "Highest-Revenue Product Category",
+        "summary": "Electronics generated 277,195,502.87 MAD (80.8% of total net revenue).",
+        "metric_name": "net_revenue",
+        "metric_value": 277195502.87,
+        "unit": "MAD",
+        "severity": "positive",
+        "evidence": {
+          "category": "Electronics",
+          "net_revenue": 277195502.87,
+          "revenue_share_pct": 80.8
+        }
+      },
+      {
+        "insight_id": "lowest_margin_category",
+        "category": "profitability",
+        "title": "Lowest Gross-Margin Category",
+        "summary": "Furniture posted the lowest gross margin at 20.22% (8,783,775.50 MAD profit on 43,446,398.26 MAD revenue).",
+        "metric_name": "gross_margin_pct",
+        "metric_value": 20.22,
+        "unit": "%",
+        "severity": "info",
+        "evidence": {
+          "category": "Furniture",
+          "net_revenue": 43446398.26,
+          "gross_profit": 8783775.5,
+          "gross_margin_pct": 20.22
+        }
+      },
+      {
+        "insight_id": "best_performing_store",
+        "category": "stores",
+        "title": "Best-Performing Store by Revenue",
+        "summary": "Atlas Casablanca 1 (S003) led with 43,696,845.78 MAD in net revenue and 8,790,794.94 MAD in gross profit (12.7% share).",
+        "metric_name": "net_revenue",
+        "metric_value": 43696845.78,
+        "unit": "MAD",
+        "severity": "positive",
+        "evidence": {
+          "store_id": "S003",
+          "store_name": "Atlas Casablanca 1",
+          "net_revenue": 43696845.78,
+          "gross_profit": 8790794.94,
+          "gross_margin_pct": 20.12
+        }
+      },
+      {
+        "insight_id": "weakest_profit_store",
+        "category": "stores",
+        "title": "Weakest Gross-Profit Store",
+        "summary": "Atlas Agadir 1 (S001) recorded the lowest gross profit at 8,478,071.02 MAD (547,276.49 MAD behind Atlas Marrakech 2).",
+        "metric_name": "gross_profit",
+        "metric_value": 8478071.02,
+        "unit": "MAD",
+        "severity": "info",
+        "evidence": {
+          "store_id": "S001",
+          "store_name": "Atlas Agadir 1",
+          "net_revenue": 41689434.49,
+          "gross_profit": 8478071.02,
+          "gap_to_leader_mad": 547276.49
+        }
+      },
+      {
+        "insight_id": "highest_revenue_month",
+        "category": "trends",
+        "title": "Highest-Revenue Month",
+        "summary": "2026-07 was the peak revenue month with 26,686,568.76 MAD (+123.6% MoM).",
+        "metric_name": "net_revenue",
+        "metric_value": 26686568.76,
+        "unit": "MAD",
+        "severity": "positive",
+        "evidence": {
+          "year_month": "2026-07",
+          "net_revenue": 26686568.76,
+          "monthly_growth_pct": 123.55
+        }
+      },
+      {
+        "insight_id": "low_margin_exposure_summary",
+        "category": "profitability",
+        "title": "Low-Margin Product Exposure",
+        "summary": "0 product(s) fall below the 10.0% gross-margin threshold; none exceed median product revenue (754,254.82 MAD).",
+        "metric_name": "low_margin_product_count",
+        "metric_value": 0,
+        "unit": "products",
+        "severity": "info",
+        "evidence": {
+          "count": 0,
+          "threshold_pct": 10.0,
+          "median_product_revenue": 754254.82
+        }
+      },
+      {
+        "insight_id": "repeat_purchase_rate",
+        "category": "customers",
+        "title": "Customer Repeat Purchase Rate",
+        "summary": "100.00% of active customers (1000 of 1000) placed at least two distinct completed orders.",
+        "metric_name": "repeat_purchase_rate",
+        "metric_value": 100.0,
+        "unit": "%",
+        "severity": "positive",
+        "evidence": {
+          "repeat_customers": 1000,
+          "active_customers": 1000,
+          "repeat_purchase_rate": 100.0
+        }
+      }
+    ],
+    "recommendations": [
+      {
+        "recommendation_id": "optimize_lowest_margin_category",
+        "title": "Review Margin Mix in Lowest-Margin Category",
+        "action": "Review supplier costs and promotional discounts within Furniture and bundle with higher-margin items.",
+        "rationale": "Furniture recorded a 20.22% gross margin, the lowest among active categories.",
+        "priority": "medium",
+        "related_insights": [
+          "lowest_margin_category"
+        ],
+        "supporting_metrics": {
+          "category": "Furniture",
+          "net_revenue": 43446398.26,
+          "gross_profit": 8783775.5,
+          "gross_margin_pct": 20.22
+        }
+      },
+      {
+        "recommendation_id": "close_store_profit_gap",
+        "title": "Investigate Store Profit Gap and Replicate Top-Branch Practices",
+        "action": "Benchmark product assortment, discounting, and footfall conversion at Atlas Agadir 1 against Atlas Casablanca 1.",
+        "rationale": "Atlas Agadir 1 trailed in gross profit by 547,276.49 MAD.",
+        "priority": "medium",
+        "related_insights": [
+          "weakest_profit_store",
+          "best_performing_store"
+        ],
+        "supporting_metrics": {
+          "weak_store": "Atlas Agadir 1",
+          "best_store": "Atlas Casablanca 1",
+          "gap_to_leader_mad": 547276.49
+        }
+      },
+      {
+        "recommendation_id": "strengthen_customer_retention",
+        "title": "Scale Loyalty Rewards for Repeat Buyers",
+        "action": "Introduce tiered loyalty perks to sustain repeat order frequency.",
+        "rationale": "Current repeat purchase rate is 100.00% (1000 of 1000 active customers).",
+        "priority": "medium",
+        "related_insights": [
+          "repeat_purchase_rate"
+        ],
+        "supporting_metrics": {
+          "repeat_customers": 1000,
+          "active_customers": 1000,
+          "repeat_purchase_rate": 100.0
+        }
+      }
+    ],
+    "notes": []
+  }
+}

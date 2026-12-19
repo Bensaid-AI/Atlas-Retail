@@ -26,7 +26,9 @@ class KPICard:
     label: str
     value: str
     subtitle: str
-    accent: str = "navy"  # "navy" or "blue"
+    accent: str = "navy"  # kept for backward compatibility
+    variant: str = "bars"  # "bars", "icon_spark", "icon_sand", "icon_sage", "featured"
+    icon: str = "bag"  # "users", "bag", "orders", "percent", "box"
 
 
 def format_mad(value: float | int | None, currency: str = CURRENCY_CODE) -> str:
@@ -141,38 +143,113 @@ def build_executive_kpi_cards(
             value=format_mad(kpis.get("net_revenue"), currency=currency),
             subtitle=revenue_note,
             accent="navy",
+            variant="bars",
         ),
         KPICard(
             label="Gross Profit (MAD)",
             value=format_mad(kpis.get("gross_profit"), currency=currency),
             subtitle=profit_note,
             accent="navy",
+            variant="featured",
         ),
         KPICard(
             label="Gross Margin (%)",
             value=format_percent(gross_margin),
             subtitle=margin_note,
             accent="blue",
+            variant="icon_spark",
+            icon="percent",
         ),
         KPICard(
             label="Total Orders",
             value=format_count(kpis.get("order_count")),
             subtitle=orders_note,
             accent="blue",
+            variant="icon_sage",
+            icon="orders",
         ),
         KPICard(
             label="Average Order Value (MAD)",
             value=format_mad(avg_order_value, currency=currency),
             subtitle=aov_note,
             accent="navy",
+            variant="icon_sand",
+            icon="bag",
         ),
         KPICard(
             label="Units Sold",
             value=format_count(kpis.get("units_sold")),
             subtitle=units_note,
             accent="blue",
+            variant="bars",
         ),
     ]
+
+
+def _icon_svg(icon: str, color: str) -> str:
+    """Return a clean outline SVG icon for circular KPI badges."""
+    paths = {
+        "orders": (
+            '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>'
+            '<circle cx="9" cy="7" r="4"/>'
+            '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/>'
+            '<path d="M16 3.13a4 4 0 0 1 0 7.75"/>'
+        ),
+        "bag": (
+            '<path d="M12 2c2 0 3 1.5 3 2.5L13.5 7h-3L9 4.5C9 3.5 10 2 12 2Z"/>'
+            '<path d="M10.5 7C7.5 8.5 5 12 5 15.5 5 19.5 8 22 12 22s7-2.5 7-6.5C19 12 16.5 8.5 13.5 7Z"/>'
+            '<path d="M12 11.5v6"/><path d="M14 13.2a2 2 0 0 0-2-1.2c-1.1 0-2 .6-2 1.5s.9 1.3 2 1.5 2 .6 2 1.5-.9 1.5-2 1.5a2 2 0 0 1-2-1.2"/>'
+        ),
+        "percent": (
+            '<circle cx="9" cy="9" r="2.2"/>'
+            '<circle cx="15" cy="15" r="2.2"/>'
+            '<path d="M16.5 7.5 7.5 16.5"/>'
+        ),
+        "box": (
+            '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>'
+            '<path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>'
+        ),
+    }
+    body = paths.get(icon, paths["bag"])
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" '
+        f'viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" '
+        f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{body}</svg>'
+    )
+
+
+def _mini_bars_svg() -> str:
+    """Decorative rounded vertical bar glyph matching the reference KPI card."""
+    return (
+        '<svg class="atlas-kpi-bars" xmlns="http://www.w3.org/2000/svg" '
+        'width="54" height="44" viewBox="0 0 54 44" aria-hidden="true">'
+        '<rect x="2" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
+        '<rect x="2" y="13" width="6" height="29" rx="3" fill="#466159"/>'
+        '<rect x="13" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
+        '<rect x="13" y="24" width="6" height="18" rx="3" fill="#466159"/>'
+        '<rect x="24" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
+        '<rect x="24" y="16" width="6" height="26" rx="3" fill="#466159"/>'
+        '<rect x="35" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
+        '<rect x="35" y="8" width="6" height="34" rx="3" fill="#466159"/>'
+        '<rect x="46" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
+        '<rect x="46" y="30" width="6" height="12" rx="3" fill="#466159"/>'
+        '</svg>'
+    )
+
+
+def _spark_svg(gradient_id: str, start_color: str, mid_color: str, path_d: str, stroke_w: str = "3") -> str:
+    """Decorative smooth fading line glyph matching the reference KPI cards."""
+    return (
+        f'<svg class="atlas-kpi-spark" xmlns="http://www.w3.org/2000/svg" '
+        f'width="72" height="44" viewBox="0 0 72 44" fill="none" aria-hidden="true">'
+        f'<defs><linearGradient id="{gradient_id}" x1="0" y1="0" x2="72" y2="0" gradientUnits="userSpaceOnUse">'
+        f'<stop offset="0%" stop-color="{start_color}" stop-opacity="0.95"/>'
+        f'<stop offset="70%" stop-color="{mid_color}" stop-opacity="0.55"/>'
+        f'<stop offset="100%" stop-color="{mid_color}" stop-opacity="0.05"/>'
+        f'</linearGradient></defs>'
+        f'<path d="{path_d}" stroke="url(#{gradient_id})" stroke-width="{stroke_w}" '
+        f'stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    )
 
 
 def render_kpi_cards(
@@ -180,18 +257,58 @@ def render_kpi_cards(
     *,
     section_title: str | None = None,
 ) -> None:
-    """Render a responsive grid of KPI summary cards styled for Atlas Retail BI."""
+    """Render a responsive grid of KPI summary cards styled after the soft modern layout."""
     cards_markup = []
-    for card in cards:
-        accent_class = (
-            "atlas-kpi-card--blue" if card.accent == "blue" else "atlas-kpi-card--navy"
-        )
+    for idx, card in enumerate(cards):
+        is_featured = card.variant == "featured"
+        card_class = "atlas-kpi-card atlas-kpi-card--featured" if is_featured else "atlas-kpi-card"
+
+        left_badge = ""
+        right_visual = ""
+
+        if card.variant == "bars":
+            right_visual = _mini_bars_svg()
+        elif card.variant == "featured":
+            right_visual = _spark_svg(
+                f"atlas-spark-feat-{idx}",
+                "#FFFFFF",
+                "#D8E5DF",
+                "M4 38 C12 6, 20 8, 28 24 C35 38, 42 36, 48 16 C51 8, 56 8, 69 8",
+                stroke_w="3.4",
+            )
+        elif card.variant == "icon_spark":
+            left_badge = (
+                f'<div class="atlas-kpi-badge atlas-kpi-badge--sage">'
+                f'{_icon_svg(card.icon, "#5D7A70")}</div>'
+            )
+            right_visual = _spark_svg(
+                f"atlas-spark-light-{idx}",
+                "#5D7A70",
+                "#94ABA3",
+                "M4 34 C14 34, 20 34, 25 22 C30 10, 36 6, 44 13 C50 18, 58 20, 68 20",
+                stroke_w="2.8",
+            )
+        elif card.variant == "icon_sand":
+            left_badge = (
+                f'<div class="atlas-kpi-badge atlas-kpi-badge--sand">'
+                f'{_icon_svg(card.icon, "#8C7A63")}</div>'
+            )
+        elif card.variant == "icon_sage":
+            left_badge = (
+                f'<div class="atlas-kpi-badge atlas-kpi-badge--sage">'
+                f'{_icon_svg(card.icon, "#5D7A70")}</div>'
+            )
+
         cards_markup.append(
-            f'<div class="atlas-kpi-card {accent_class}">'
+            f'<div class="{card_class}">'
+            f'{left_badge}'
+            f'<div class="atlas-kpi-body">'
             f'<span class="atlas-kpi-label">{escape(card.label)}</span>'
             f'<span class="atlas-kpi-value">{escape(card.value)}</span>'
             f'<span class="atlas-kpi-subtitle">{escape(card.subtitle)}</span>'
-            "</div>"
+            f'</div>'
+            f'{right_visual}'
+            f'</div>'
         )
 
     header_html = (
@@ -201,14 +318,8 @@ def render_kpi_cards(
     )
 
     st.markdown(
-        f"""
-        <div class="atlas-kpi-section">
-            {header_html}
-            <div class="atlas-kpi-grid">
-                {"".join(cards_markup)}
-            </div>
-        </div>
-        """,
+        f'<div class="atlas-kpi-section">{header_html}'
+        f'<div class="atlas-kpi-grid">{"".join(cards_markup)}</div></div>',
         unsafe_allow_html=True,
     )
 

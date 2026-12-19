@@ -22,17 +22,27 @@ from retail_bi.analytics.exceptions import (
     SchemaValidationError,
 )
 from retail_bi.analytics.models import CURRENCY_CODE
+from retail_bi.analytics.olap import drill_down_data
+from retail_bi.analytics.rankings import top_products_by_revenue
 from retail_bi.analytics.trends import monthly_revenue
 
-# Atlas Retail corporate BI palette
-ATLAS_NAVY = "#173D58"
-ATLAS_BLUE = "#2878A8"
-ATLAS_BLUE_FILL = "rgba(40, 120, 168, 0.12)"
-ATLAS_GRID = "#E2E8F0"
-ATLAS_TEXT = "#1E293B"
-ATLAS_MUTED = "#526477"
+# Atlas Retail sage-slate green BI palette
+ATLAS_NAVY = "#466159"
+ATLAS_BLUE = "#749085"
+ATLAS_BLUE_FILL = "rgba(116, 144, 133, 0.16)"
+ATLAS_GRID = "#E4E8E6"
+ATLAS_TEXT = "#111827"
+ATLAS_MUTED = "#55625E"
 
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
+_CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
+_TOP_PRODUCTS_REQUIRED_COLUMNS: tuple[str, ...] = ("product_id", "product_name", "net_revenue")
+_PLOT_FONT = "Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif"
+_PLOTLY_CONFIG: dict[str, object] = {
+    "displayModeBar": "hover",
+    "displaylogo": False,
+    "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+}
 
 
 def _file_signature(path: Path) -> tuple[str, int, int]:
@@ -271,11 +281,374 @@ def render_revenue_trend_chart(
             fig,
             width="stretch",
             theme=None,
-            config={
-                "displayModeBar": "hover",
-                "displaylogo": False,
-                "modeBarButtonsToRemove": ["lasso2d", "select2d"],
-            },
+            config=_PLOTLY_CONFIG,
         )
 
     return trend_df
+
+
+def compute_category_revenue(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate filtered Net Revenue by product category (highest first).
+
+    Delegates to ``retail_bi.analytics.olap.drill_down_data()``.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _CATEGORY_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build category revenue chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        grouped = drill_down_data(df, hierarchy="product", level="category")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if grouped.empty:
+        return grouped, None
+
+    ordered = grouped.sort_values(
+        by=["net_revenue", "category"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    total_rev = float(ordered["net_revenue"].sum())
+    if total_rev > 0.0:
+        ordered["revenue_share_pct"] = (ordered["net_revenue"].astype(float) / total_rev) * 100.0
+    else:
+        ordered["revenue_share_pct"] = float("nan")
+
+    return ordered, None
+
+
+def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
+    """Build a vertical Plotly bar chart of Net Revenue (MAD) by product category."""
+    ordered = category_df.sort_values(
+        by=["net_revenue", "category"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    categories = ordered["category"].astype(str).tolist()
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(categories))]
+
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    qty_labels = (
+        [_format_optional_count(v) for v in ordered["quantity"]]
+        if "quantity" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            categories,
+            rev_labels,
+            share_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            qty_labels,
+            strict=True,
+        )
+    )
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=categories,
+            y=ordered["net_revenue"],
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Net Revenue: <b>%{customdata[1]}</b><br>"
+                "Share of Revenue: %{customdata[2]}<br>"
+                "Gross Profit: %{customdata[3]}<br>"
+                "Gross Margin: %{customdata[4]}<br>"
+                "Orders: %{customdata[5]}<br>"
+                "Units Sold: %{customdata[6]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Revenue by Product Category (MAD)</b>"
+                "<br><span style='font-size:12px;color:#526477;'>"
+                "Sorted highest to lowest • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=400,
+        margin={"l": 20, "r": 24, "t": 78, "b": 54},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Product Category", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": categories,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+        yaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Revenue by Product Category bar chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Category Revenue Breakdown</p>',
+        unsafe_allow_html=True,
+    )
+
+    category_df, error_message = compute_category_revenue(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if category_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "revenue by product category. Adjust or reset the filters to "
+                "view category performance."
+            )
+        return category_df
+
+    fig = build_category_revenue_figure(category_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return category_df
+
+
+def compute_top_products_revenue(
+    df: pd.DataFrame | None,
+    *,
+    n: int = 10,
+) -> tuple[pd.DataFrame, str | None]:
+    """Return top ``n`` products ranked by Net Revenue (MAD).
+
+    Delegates to ``retail_bi.analytics.rankings.top_products_by_revenue()``.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _TOP_PRODUCTS_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build top products chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        ranked = top_products_by_revenue(df, n=n)
+        return ranked, None
+    except (SchemaValidationError, InvalidFilterError, ValueError) as exc:
+        return pd.DataFrame(), str(exc)
+
+
+def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal Plotly bar chart for the Top 10 products by Net Revenue (MAD)."""
+    ordered = top_products_df.sort_values(
+        by=["net_revenue", "product_id"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    # Reverse for display so the #1 highest-revenue product appears at the top.
+    display_order = ordered["product_name"].astype(str).tolist()
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(display_order))]
+
+    rank_labels = (
+        [f"#{int(r)}" for r in ordered["rank"]]
+        if "rank" in ordered.columns
+        else [f"#{i + 1}" for i in range(len(ordered))]
+    )
+    category_labels = (
+        ordered["category"].astype(str).tolist()
+        if "category" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    qty_labels = (
+        [_format_optional_count(v) for v in ordered["quantity"]]
+        if "quantity" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            display_order,
+            category_labels,
+            rev_labels,
+            rank_labels,
+            margin_labels,
+            qty_labels,
+            strict=True,
+        )
+    )
+
+    chart_height = max(360, 120 + 36 * len(ordered))
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=ordered["net_revenue"],
+            y=display_order,
+            orientation="h",
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
+                "Category: %{customdata[1]}<br>"
+                "Net Revenue: <b>%{customdata[2]}</b><br>"
+                "Gross Margin: %{customdata[4]}<br>"
+                "Units Sold: %{customdata[5]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                f"<b>Top {len(ordered)} Products by Revenue (MAD)</b>"
+                "<br><span style='font-size:12px;color:#526477;'>"
+                "Ranked highest to lowest net revenue • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=chart_height,
+        margin={"l": 20, "r": 110, "t": 72, "b": 54},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+        yaxis={
+            "title": {"text": "Product", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": display_order[::-1],
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+    )
+    return fig
+
+
+def render_top_products_chart(
+    df: pd.DataFrame | None,
+    *,
+    n: int = 10,
+) -> pd.DataFrame:
+    """Render the interactive Top N Products by Revenue horizontal bar chart."""
+    st.markdown(
+        f'<p class="atlas-section-heading">Top {n} Products by Revenue</p>',
+        unsafe_allow_html=True,
+    )
+
+    top_products_df, error_message = compute_top_products_revenue(df, n=n)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if top_products_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "top products by revenue. Adjust or reset the filters to view "
+                "product rankings."
+            )
+        return top_products_df
+
+    fig = build_top_products_figure(top_products_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return top_products_df

@@ -1,10 +1,16 @@
 """Reusable UI layout and filter helpers for the Atlas Retail Streamlit dashboard."""
 
 from dashboard.components.charts import (
+    build_category_revenue_figure,
     build_revenue_trend_figure,
+    build_top_products_figure,
+    compute_category_revenue,
     compute_monthly_revenue_trend,
+    compute_top_products_revenue,
     get_verified_calendar_months,
+    render_category_revenue_chart,
     render_revenue_trend_chart,
+    render_top_products_chart,
 )
 from dashboard.components.filters import (
     STATE_ACTIVE_FILTERS,
@@ -42,10 +48,14 @@ __all__ = [
     "STATE_FILTERED_DF",
     "STATE_FILTERED_ROW_COUNT",
     "STATE_RAW_ROW_COUNT",
+    "build_category_revenue_figure",
     "build_executive_kpi_cards",
     "build_revenue_trend_figure",
+    "build_top_products_figure",
+    "compute_category_revenue",
     "compute_kpis_from_frame",
     "compute_monthly_revenue_trend",
+    "compute_top_products_revenue",
     "filter_analytical_data",
     "format_count",
     "format_mad",
@@ -53,6 +63,7 @@ __all__ = [
     "get_verified_calendar_months",
     "load_dashboard_data",
     "load_styles",
+    "render_category_revenue_chart",
     "render_executive_kpis",
     "render_filter_status",
     "render_global_filters",
@@ -61,5 +72,6 @@ __all__ = [
     "render_placeholder_section",
     "render_revenue_trend_chart",
     "render_sidebar_footer",
+    "render_top_products_chart",
     "reset_filter_state",
 ]

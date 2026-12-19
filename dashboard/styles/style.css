@@ -1,16 +1,17 @@
 /* Atlas Retail — Corporate Business Intelligence Theme */
 
 :root {
-    --atlas-navy: #173D58;
-    --atlas-navy-dark: #112F45;
-    --atlas-blue: #2878A8;
-    --atlas-blue-soft: #EBF4FA;
-    --atlas-bg: #F5F7FA;
+    --atlas-navy: #466159;
+    --atlas-navy-dark: #384E47;
+    --atlas-blue: #5D7A70;
+    --atlas-blue-light: #749085;
+    --atlas-blue-soft: #E8EFEA;
+    --atlas-bg: #F4F5F3;
     --atlas-surface: #FFFFFF;
-    --atlas-border: #DCE4EC;
-    --atlas-text: #1E293B;
-    --atlas-text-muted: #526477;
-    --atlas-text-subtle: #64748B;
+    --atlas-border: #E2E7E4;
+    --atlas-text: #111827;
+    --atlas-text-muted: #55625E;
+    --atlas-text-subtle: #6E7B77;
 }
 
 /* Global typography & light workspace background */
@@ -72,7 +73,7 @@ body,
     max-width: 1440px;
 }
 
-/* Sidebar — Minimalist White with Black Pill Active State */
+/* Sidebar — Minimalist White with Sage Green Pill Active State */
 section[data-testid="stSidebar"] {
     background-color: #FFFFFF;
     border-right: 1px solid #ECEEF2;
@@ -149,23 +150,23 @@ section[data-testid="stSidebar"] > div:first-child {
 
 [data-testid="stSidebarNav"] a:hover,
 [data-testid="stSidebarNavLink"]:hover {
-    background-color: #F3F4F6 !important;
-    color: #111111 !important;
+    background-color: #E8EFEA !important;
+    color: #466159 !important;
 }
 
-/* Active navigation item — solid black pill with right chevron */
+/* Active navigation item — sage green gradient pill with right chevron */
 [data-testid="stSidebarNav"] a[aria-current="page"],
 [data-testid="stSidebarNavLink"][aria-current="page"] {
-    background-color: #111111 !important;
+    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
     color: #FFFFFF !important;
     font-weight: 600;
-    box-shadow: 0 4px 12px rgba(17, 17, 17, 0.18);
+    box-shadow: 0 5px 14px rgba(70, 97, 89, 0.28);
     padding-right: 2.2rem !important;
 }
 
 [data-testid="stSidebarNav"] a[aria-current="page"]:hover,
 [data-testid="stSidebarNavLink"][aria-current="page"]:hover {
-    background-color: #1F1F1F !important;
+    background: linear-gradient(115deg, #6A867B 0%, #3D564E 100%) !important;
     color: #FFFFFF !important;
 }
 
@@ -233,24 +234,24 @@ section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="se
 }
 
 section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background-color: #111111 !important;
+    background-color: #466159 !important;
     color: #FFFFFF !important;
     border-radius: 999px !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button {
     background-color: #FFFFFF !important;
-    color: #111111 !important;
-    border: 1px solid #111111 !important;
+    color: #466159 !important;
+    border: 1px solid #466159 !important;
     border-radius: 999px !important;
     font-weight: 600;
     margin-top: 0.4rem;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    background-color: #111111 !important;
-    border-color: #111111 !important;
+    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
+    border-color: #466159 !important;
     color: #FFFFFF !important;
 }
 
@@ -270,9 +271,9 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     margin-bottom: 0.15rem;
 }
 
-/* KPI summary cards */
+/* KPI summary cards — soft rounded modern aesthetic */
 .atlas-kpi-section {
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.5rem;
 }
 
 .atlas-section-heading {
@@ -281,65 +282,110 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--atlas-text-subtle);
-    margin: 0 0 0.75rem 0;
+    margin: 0 0 0.85rem 0;
 }
 
 .atlas-kpi-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1.15rem;
 }
 
 .atlas-kpi-card {
-    background-color: var(--atlas-surface);
-    border: 1px solid var(--atlas-border);
-    border-top: 4px solid var(--atlas-navy);
-    border-radius: 10px;
-    padding: 1.15rem 1.35rem;
-    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.06);
+    background-color: #FFFFFF;
+    border: 1px solid #ECEEE9;
+    border-radius: 20px;
+    padding: 1.35rem 1.45rem;
+    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     justify-content: space-between;
-    min-height: 118px;
-    transition: box-shadow 0.15s ease, transform 0.15s ease;
+    gap: 1rem;
+    min-height: 112px;
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .atlas-kpi-card:hover {
-    box-shadow: 0 4px 12px rgba(23, 61, 88, 0.10);
-    transform: translateY(-1px);
+    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.08);
+    transform: translateY(-2px);
 }
 
-.atlas-kpi-card--navy {
-    border-top-color: var(--atlas-navy);
+.atlas-kpi-card--featured {
+    background: linear-gradient(115deg, #749085 0%, #466159 100%);
+    border: 1px solid #4F6B62;
+    box-shadow: 0 6px 18px rgba(70, 97, 89, 0.22);
 }
 
-.atlas-kpi-card--blue {
-    border-top-color: var(--atlas-blue);
+.atlas-kpi-card--featured:hover {
+    box-shadow: 0 10px 26px rgba(70, 97, 89, 0.30);
+}
+
+.atlas-kpi-badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.atlas-kpi-badge--sage {
+    background-color: #E8EFEA;
+}
+
+.atlas-kpi-badge--sand {
+    background-color: #F4ECE0;
+}
+
+.atlas-kpi-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 .atlas-kpi-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--atlas-text-muted);
-    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: #828D97;
+    margin-bottom: 0.3rem;
 }
 
 .atlas-kpi-value {
-    font-size: 1.62rem;
+    font-size: 1.48rem;
     font-weight: 700;
-    color: var(--atlas-navy);
-    line-height: 1.2;
+    color: #111827;
+    line-height: 1.18;
     font-variant-numeric: tabular-nums;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.25rem;
     word-break: break-word;
 }
 
 .atlas-kpi-subtitle {
-    font-size: 0.8rem;
-    color: var(--atlas-text-subtle);
-    line-height: 1.35;
+    font-size: 0.72rem;
+    color: #9CA3AF;
+    line-height: 1.3;
+}
+
+.atlas-kpi-card--featured .atlas-kpi-label {
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.atlas-kpi-card--featured .atlas-kpi-value {
+    color: #FFFFFF;
+}
+
+.atlas-kpi-card--featured .atlas-kpi-subtitle {
+    color: rgba(255, 255, 255, 0.68);
+}
+
+.atlas-kpi-bars,
+.atlas-kpi-spark {
+    flex-shrink: 0;
+    display: block;
 }
 
 /* Chart card container styling (matches KPI & header cards) */
@@ -373,7 +419,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     display: inline-block;
     background-color: var(--atlas-blue-soft);
     color: var(--atlas-navy);
-    border: 1px solid #C5DEEE;
+    border: 1px solid #C8D8D1;
     border-radius: 999px;
     padding: 0.18rem 0.65rem;
     font-size: 0.7rem;
@@ -488,7 +534,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     display: inline-block;
     background-color: var(--atlas-blue-soft);
     color: var(--atlas-navy);
-    border: 1px solid #C5DEEE;
+    border: 1px solid #C8D8D1;
     border-radius: 999px;
     padding: 0.25rem 0.75rem;
     font-size: 0.74rem;
@@ -515,7 +561,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 .atlas-planned-box {
     background-color: var(--atlas-bg);
-    border: 1px dashed #B9CAD9;
+    border: 1px dashed #BACBC4;
     border-radius: 8px;
     padding: 1.1rem 1.25rem;
 }

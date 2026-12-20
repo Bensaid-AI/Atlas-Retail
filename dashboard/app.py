@@ -22,6 +22,7 @@ from dashboard.components.layout import (  # noqa: E402
     load_styles,
     render_navbar_title,
     render_sidebar_footer,
+    render_top_navbar,
 )
 
 PAGES_DIR = DASHBOARD_DIR / "pages"
@@ -100,6 +101,7 @@ def main() -> None:
         navigation.title,
         subtitle=PAGE_SUBTITLES.get(navigation.url_path, ""),
     )
+    render_top_navbar()
     render_global_filters()
     render_sidebar_footer()
     navigation.run()

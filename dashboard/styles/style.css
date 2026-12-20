@@ -127,7 +127,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     align-items: flex-start;
     gap: 0.14rem;
     min-width: 0;
-    max-width: calc(100vw - 38rem);
+    max-width: calc(100vw - 32rem);
 }
 
 .atlas-navbar-title {
@@ -190,14 +190,14 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
 /* Main content spacing & max width balance */
 .main .block-container,
 [data-testid="stMainBlockContainer"] {
-    padding-top: 5.25rem;
+    padding-top: 8.5rem;
     padding-bottom: 3rem;
     padding-left: 2.5rem;
     padding-right: 2.5rem;
     max-width: 1440px;
 }
 
-/* Pin the Filters controls right inside the stAppHeader navbar */
+/* Pin the top-right controls (Light/Dark toggle placeholder) inside stAppHeader */
 .st-key-atlas_top_navbar {
     position: fixed !important;
     top: 0 !important;
@@ -219,131 +219,327 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     z-index: 1000001 !important;
 }
 
-/* Normalize every Streamlit wrapper inside the right navbar so all items share one exact midline */
+/* Normalize Streamlit wrappers inside the right navbar */
 .st-key-atlas_top_navbar > *,
 .st-key-atlas_top_navbar [data-testid="stElementContainer"],
 .st-key-atlas_top_navbar [data-testid="stMarkdown"],
 .st-key-atlas_top_navbar [data-testid="stMarkdownContainer"],
-.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] p,
-.st-key-atlas_top_navbar [data-testid="stButton"] {
+.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] p {
     width: auto !important;
-    height: 2.125rem !important;
-    min-height: 2.125rem !important;
-    max-height: 2.125rem !important;
+    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     display: flex !important;
     flex: 0 0 auto !important;
     align-items: center !important;
     justify-content: center !important;
-    align-self: center !important;
     line-height: 1 !important;
 }
 
-.atlas-navbar-chip {
+/* Light / Dark mode toggle placeholder (matches reference header pill) */
+.atlas-theme-toggle {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    height: 2.125rem;
-    min-height: 2.125rem;
-    max-height: 2.125rem;
-    margin: 0;
-    line-height: 1;
-    background-color: var(--geist-surface-subtle);
-    color: var(--geist-text-muted);
-    border: 1px solid var(--geist-border);
-    border-radius: 6px;
-    padding: 0 0.75rem;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    white-space: nowrap;
-    max-width: 48vw;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    gap: 0.65rem;
+    cursor: default;
+    user-select: none;
 }
 
-.atlas-navbar-chip--active {
+.atlas-theme-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    height: 2.25rem;
+    padding: 0.2rem;
     background-color: var(--geist-surface);
-    color: var(--geist-foreground);
-    border-color: var(--geist-border-strong);
-    font-weight: 500;
+    border: 1px solid var(--geist-border);
+    border-radius: 9999px;
     box-shadow: var(--geist-shadow-sm);
 }
 
-.st-key-atlas_top_navbar [data-testid="stButton"] button {
-    box-sizing: border-box !important;
-    height: 2.125rem !important;
-    min-height: 2.125rem !important;
-    max-height: 2.125rem !important;
+.atlas-theme-toggle-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #A3A3A3;
+}
+
+.atlas-theme-toggle-btn--active {
+    background-color: var(--geist-surface-subtle);
+    color: #525252;
+    box-shadow: inset 0 0 0 1px var(--geist-border);
+}
+
+.atlas-theme-toggle-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #A3A3A3;
+    letter-spacing: -0.005em;
+}
+
+/* Full-width filter sub-bar attached directly to the bottom of the fixed navbar */
+.st-key-atlas_filter_subbar {
+    position: fixed !important;
+    top: 4.25rem !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    min-height: 3.1rem !important;
     margin: 0 !important;
-    line-height: 1 !important;
+    padding: 0.45rem 1.5rem !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: var(--geist-surface) !important;
+    border-top: none !important;
+    border-left: none !important;
+    border-right: none !important;
+    border-bottom: 1px solid var(--geist-border) !important;
+    border-radius: 0 !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+    gap: 0.75rem !important;
+    z-index: 998 !important;
+}
+
+body:has(section[data-testid="stSidebar"][data-collapsed="false"]) .st-key-atlas_filter_subbar {
+    left: 18.75rem !important;
+}
+
+body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_filter_subbar {
+    left: 0 !important;
+}
+
+.st-key-atlas_filter_subbar [data-testid="stMarkdown"],
+.st-key-atlas_filter_subbar [data-testid="stMarkdownContainer"],
+.st-key-atlas_filter_subbar [data-testid="stMarkdownContainer"] p {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+}
+
+/* Inline filter groups row with crisp vertical hairline dividers */
+.st-key-atlas_inline_filters {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    width: auto !important;
+}
+
+.st-key-atlas_inline_filter_date,
+.st-key-atlas_inline_filter_city,
+.st-key-atlas_inline_filter_category,
+.st-key-atlas_inline_filter_segment {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 0.15rem !important;
+    width: auto !important;
+    min-height: 2rem !important;
+    padding-left: 0.95rem !important;
+    margin-left: 0.95rem !important;
+    border-left: 1px solid var(--geist-border) !important;
+}
+
+.st-key-atlas_inline_filter_date {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+    border-left: none !important;
+}
+
+.atlas-inline-filter-label {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--geist-text-subtle);
+    white-space: nowrap;
+    line-height: 1;
+    margin-right: 0.1rem;
+}
+
+/* Inline date popover trigger styled to match the other filter inputs */
+.st-key-atlas_inline_filters [data-testid="stPopover"] {
+    width: auto !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stPopover"] button {
+    height: 2rem !important;
+    min-height: 2rem !important;
+    padding: 0 0.6rem !important;
+    margin: 0 !important;
+    border: 1px solid var(--geist-border) !important;
+    background-color: var(--geist-bg) !important;
+    box-shadow: none !important;
     border-radius: 6px !important;
+    font-size: 0.8rem !important;
     font-weight: 500 !important;
-    font-size: 0.8125rem !important;
-    padding: 0 0.8rem !important;
+    color: var(--geist-foreground) !important;
     white-space: nowrap !important;
+    gap: 0.3rem !important;
+    transition: border-color 0.14s ease, background-color 0.14s ease !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stPopover"] button:hover,
+.st-key-atlas_inline_filters [data-testid="stPopover"] button:focus-visible {
+    border-color: var(--geist-border-strong) !important;
+    background-color: var(--geist-surface) !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stPopover"] button svg,
+.st-key-atlas_inline_filters [data-testid="stPopover"] button [data-testid="stIconMaterial"] {
+    color: var(--geist-text-subtle) !important;
+    font-size: 0.95rem !important;
+}
+
+/* Direct inline multiselect inputs inside the sub-bar (City, Category, Segment) */
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] {
+    width: auto !important;
+    min-width: 5.75rem !important;
+    max-width: 11rem !important;
+    margin: 0 !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+    min-height: 2rem !important;
+    padding: 0.1rem 0.25rem !important;
+    background-color: var(--geist-bg) !important;
+    border: 1px solid var(--geist-border) !important;
+    border-radius: 6px !important;
+    font-size: 0.8rem !important;
+    box-shadow: none !important;
+    transition: border-color 0.14s ease, background-color 0.14s ease !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div:hover,
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within {
+    border-color: var(--geist-border-strong) !important;
+    background-color: var(--geist-surface) !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background-color: var(--geist-foreground) !important;
+    color: #FFFFFF !important;
+    border-radius: 5px !important;
+    font-size: 0.74rem !important;
+    height: 1.45rem !important;
+    margin: 0.1rem 0.15rem !important;
+}
+
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] input {
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    color: var(--geist-foreground) !important;
+}
+
+/* Subtle inline X button right beside the active Date filter */
+.st-key-atlas_inline_filters [data-testid="stButton"] {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+
+.st-key-atlas_inline_filter_date [data-testid="stButton"] button {
+    width: 1.45rem !important;
+    min-width: 1.45rem !important;
+    height: 1.45rem !important;
+    min-height: 1.45rem !important;
+    padding: 0 !important;
+    margin: 0 0 0 0.05rem !important;
+    border: none !important;
+    border-radius: 9999px !important;
+    background: transparent !important;
+    color: var(--geist-text-subtle) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+    transition: background-color 0.14s ease, color 0.14s ease !important;
 }
 
-.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"] {
-    background-color: var(--geist-surface) !important;
+.st-key-atlas_inline_filter_date [data-testid="stButton"] button:hover {
+    background-color: var(--geist-surface-active) !important;
     color: var(--geist-foreground) !important;
-    border: 1px solid var(--geist-border) !important;
-    box-shadow: var(--geist-shadow-sm) !important;
 }
 
-.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"]:hover {
+.st-key-atlas_inline_filter_date [data-testid="stButton"] button [data-testid="stIconMaterial"] {
+    font-size: 0.9rem !important;
+}
+
+/* Reset all button inside inline filters */
+.st-key-atlas_reset_filters_btn {
+    border-left: 1px solid var(--geist-border) !important;
+    padding-left: 0.85rem !important;
+    margin-left: 0.85rem !important;
+}
+
+.st-key-atlas_reset_filters_btn button {
+    width: 2.25rem !important;
+    min-width: 2.25rem !important;
+    height: 2.25rem !important;
+    min-height: 2.25rem !important;
+    padding: 0 !important;
+    border: 1px solid var(--geist-border) !important;
+    border-radius: 6px !important;
+    background: var(--geist-surface) !important;
+    color: var(--geist-foreground) !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+
+.st-key-atlas_reset_filters_btn button [data-testid="stIconMaterial"] {
+    font-size: 1.2rem !important;
+}
+
+.st-key-atlas_reset_filters_btn button:hover:not(:disabled) {
     background-color: var(--geist-surface-subtle) !important;
     border-color: var(--geist-border-strong) !important;
 }
 
-.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"] {
-    background-color: var(--geist-foreground) !important;
-    color: #FFFFFF !important;
-    border: 1px solid var(--geist-foreground) !important;
-    box-shadow: var(--geist-shadow-sm) !important;
+.st-key-atlas_reset_filters_btn button:disabled {
+    opacity: 0.45 !important;
+    color: var(--geist-text-subtle) !important;
+    border-color: var(--geist-border) !important;
+    background: transparent !important;
+    cursor: not-allowed !important;
 }
 
-.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"]:hover {
-    background-color: var(--geist-foreground-hover) !important;
-    border-color: var(--geist-foreground-hover) !important;
-}
-
-/* Global Filters dialog polish */
-[data-testid="stDialog"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background-color: var(--geist-foreground) !important;
-    color: #FFFFFF !important;
-    border-radius: 6px !important;
-}
-
-[data-testid="stDialog"] [data-testid="stButton"] button[kind="primary"] {
-    background-color: var(--geist-foreground) !important;
-    color: #FFFFFF !important;
-    border: 1px solid var(--geist-foreground) !important;
-    border-radius: 6px !important;
-    font-weight: 500 !important;
-}
-
-[data-testid="stDialog"] [data-testid="stButton"] button[kind="primary"]:hover {
-    background-color: var(--geist-foreground-hover) !important;
-    border-color: var(--geist-foreground-hover) !important;
-}
-
-[data-testid="stDialog"] [data-testid="stButton"] button[kind="secondary"] {
+/* Popover dropdown body polish */
+[data-testid="stPopoverBody"] {
     background-color: var(--geist-surface) !important;
-    border-radius: 6px !important;
     border: 1px solid var(--geist-border) !important;
-    color: var(--geist-foreground) !important;
-    font-weight: 500 !important;
+    border-radius: 8px !important;
+    box-shadow: var(--geist-shadow-md) !important;
+    padding: 0.9rem 1rem !important;
+    min-width: 260px !important;
 }
 
-[data-testid="stDialog"] [data-testid="stButton"] button[kind="secondary"]:hover {
+[data-testid="stPopoverBody"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background-color: var(--geist-foreground) !important;
+    color: #FFFFFF !important;
+    border-radius: 6px !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stButton"] button {
+    min-height: 1.65rem !important;
+    height: 1.65rem !important;
+    padding: 0 0.45rem !important;
+    font-size: 0.76rem !important;
+    font-weight: 500 !important;
+    color: var(--geist-text-muted) !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+[data-testid="stPopoverBody"] [data-testid="stButton"] button:hover {
+    color: var(--geist-foreground) !important;
     background-color: var(--geist-surface-subtle) !important;
-    border-color: var(--geist-border-strong) !important;
 }
 
 /* Global input & button Geist radius polish */
@@ -360,7 +556,9 @@ section[data-testid="stSidebar"] {
 }
 
 section[data-testid="stSidebar"][data-collapsed="false"] {
-    min-width: 268px;
+    width: 18.75rem !important;
+    min-width: 18.75rem !important;
+    max-width: 18.75rem !important;
 }
 
 section[data-testid="stSidebar"] > div:first-child {
@@ -885,7 +1083,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     [data-testid="stMainBlockContainer"] {
         padding-left: 1rem;
         padding-right: 1rem;
-        padding-top: 5rem;
+        padding-top: 10rem;
     }
 
     .st-key-atlas_top_navbar {
@@ -893,8 +1091,33 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
         padding: 0 0.25rem !important;
     }
 
-    .atlas-navbar-chip {
+    .atlas-theme-toggle-label {
         display: none;
+    }
+
+    .st-key-atlas_filter_subbar,
+    body:has(section[data-testid="stSidebar"][data-collapsed="false"]) .st-key-atlas_filter_subbar,
+    body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_filter_subbar {
+        left: 0 !important;
+        right: 0 !important;
+        padding: 0.45rem 0.75rem !important;
+        gap: 0.4rem !important;
+    }
+
+    .st-key-atlas_inline_filters {
+        justify-content: center !important;
+        gap: 0.25rem 0.65rem !important;
+        width: 100% !important;
+    }
+
+    .st-key-atlas_inline_filter_date,
+    .st-key-atlas_inline_filter_city,
+    .st-key-atlas_inline_filter_category,
+    .st-key-atlas_inline_filter_segment,
+    .st-key-atlas_reset_filters_btn {
+        border-left: none !important;
+        padding-left: 0 !important;
+        margin-left: 0 !important;
     }
 
     .atlas-page-header {

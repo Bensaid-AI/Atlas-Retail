@@ -18,11 +18,23 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from dashboard.components.filters import render_global_filters  # noqa: E402
-from dashboard.components.layout import load_styles, render_sidebar_footer  # noqa: E402
+from dashboard.components.layout import (  # noqa: E402
+    load_styles,
+    render_navbar_title,
+    render_sidebar_footer,
+)
 
 PAGES_DIR = DASHBOARD_DIR / "pages"
 LOGO_PATH = DASHBOARD_DIR / "styles" / "atlas_logo.svg"
 ICON_PATH = DASHBOARD_DIR / "styles" / "atlas_icon.svg"
+
+PAGE_SUBTITLES: dict[str, str] = {
+    "executive-overview": "Sales, revenue and profitability overview.",
+    "product-performance": "Product and category performance.",
+    "store-performance": "Revenue and profitability by city and store.",
+    "customer-analytics": "Customer segments and purchasing behaviour.",
+    "data-quality": "ETL status, quality indicators and transactions.",
+}
 
 
 def main() -> None:
@@ -84,6 +96,10 @@ def main() -> None:
         position="sidebar",
     )
 
+    render_navbar_title(
+        navigation.title,
+        subtitle=PAGE_SUBTITLES.get(navigation.url_path, ""),
+    )
     render_global_filters()
     render_sidebar_footer()
     navigation.run()

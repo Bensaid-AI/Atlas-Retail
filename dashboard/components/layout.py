@@ -18,25 +18,32 @@ def load_styles(css_path: Path = STYLE_PATH) -> None:
         st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 
+def render_navbar_title(title: str, subtitle: str = "") -> None:
+    """Display the active page title and subtitle on the left side of the top navbar."""
+    safe_title = escape(title)
+    subtitle_html = (
+        f'<span class="atlas-navbar-subtitle">{escape(subtitle)}</span>'
+        if subtitle
+        else ""
+    )
+    with st.container(key="atlas_navbar_title"):
+        st.markdown(
+            f'<div class="atlas-navbar-heading">'
+            f'<span class="atlas-navbar-title">{safe_title}</span>'
+            f"{subtitle_html}"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+
+
 def render_page_header(
     title: str,
-    description: str,
+    description: str = "",
     section: str = "Atlas Retail BI",
 ) -> None:
-    """Render a consistent corporate BI page heading banner."""
-    safe_section = escape(section)
-    safe_title = escape(title)
-    safe_description = escape(description)
-    st.markdown(
-        f"""
-        <div class="atlas-page-header">
-            <p class="atlas-eyebrow">{safe_section}</p>
-            <h1 class="atlas-page-title">{safe_title}</h1>
-            <p class="atlas-page-description">{safe_description}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """Set the active page title and subtitle in the top navbar (body banner removed)."""
+    del section
+    render_navbar_title(title, subtitle=description)
 
 
 def render_placeholder_section(

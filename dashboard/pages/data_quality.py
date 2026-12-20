@@ -1,13 +1,7 @@
 """Data Quality & Detail page placeholder for Atlas Retail BI."""
 
 from dashboard.components.filters import render_filter_status
-from dashboard.components.layout import render_page_header, render_placeholder_section
-
-render_page_header(
-    title="Data Quality & Detail",
-    description="ETL status, quality indicators and transactions.",
-    section="Data Governance",
-)
+from dashboard.components.layout import render_placeholder_section
 
 render_filter_status()
 

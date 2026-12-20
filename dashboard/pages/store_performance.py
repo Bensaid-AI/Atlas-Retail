@@ -7,13 +7,7 @@ from dashboard.components.charts import (
     render_store_revenue_chart,
 )
 from dashboard.components.filters import STATE_FILTERED_DF, render_filter_status
-from dashboard.components.layout import render_page_header, render_placeholder_section
-
-render_page_header(
-    title="Store Performance",
-    description="Revenue and profitability by city and store.",
-    section="Analytics",
-)
+from dashboard.components.layout import render_placeholder_section
 
 filtered_df = st.session_state.get(STATE_FILTERED_DF)
 render_store_revenue_chart(filtered_df)

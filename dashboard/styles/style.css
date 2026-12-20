@@ -1,39 +1,159 @@
-/* Atlas Retail — Corporate Business Intelligence Theme */
+/* Atlas Retail — Vercel Light Mode (Geist Design System) */
 
 :root {
-    --atlas-navy: #466159;
-    --atlas-navy-dark: #384E47;
-    --atlas-blue: #5D7A70;
-    --atlas-blue-light: #749085;
-    --atlas-blue-soft: #E8EFEA;
-    --atlas-bg: #F4F5F3;
-    --atlas-surface: #FFFFFF;
-    --atlas-border: #E2E7E4;
-    --atlas-text: #111827;
-    --atlas-text-muted: #55625E;
-    --atlas-text-subtle: #6E7B77;
+    /* Geist Light Palette */
+    --geist-bg: #FAFAFA;
+    --geist-surface: #FFFFFF;
+    --geist-surface-subtle: #F5F5F5;
+    --geist-surface-active: #EFEFEF;
+    --geist-border: #EAEAEA;
+    --geist-border-strong: #D4D4D4;
+    --geist-foreground: #171717;
+    --geist-black: #000000;
+    --geist-foreground-hover: #2E2E2E;
+    --geist-text-secondary: #4D4D4D;
+    --geist-text-muted: #666666;
+    --geist-text-subtle: #737373;
+    --geist-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --geist-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+
+    /* Backwards-compatible aliases mapped to Geist monochrome tokens */
+    --atlas-navy: var(--geist-foreground);
+    --atlas-navy-dark: var(--geist-black);
+    --atlas-blue: #525252;
+    --atlas-blue-light: #737373;
+    --atlas-blue-soft: var(--geist-surface-subtle);
+    --atlas-bg: var(--geist-bg);
+    --atlas-surface: var(--geist-surface);
+    --atlas-border: var(--geist-border);
+    --atlas-text: var(--geist-foreground);
+    --atlas-text-muted: var(--geist-text-muted);
+    --atlas-text-subtle: var(--geist-text-subtle);
 }
 
 /* Global typography & light workspace background */
 html,
 body,
 [class*="css"] {
-    font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-    color: var(--atlas-text);
+    font-family: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--geist-foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
 .stApp,
 [data-testid="stAppViewContainer"] {
-    background-color: var(--atlas-bg);
+    background-color: var(--geist-bg);
 }
 
 [data-testid="stHeader"],
 header.stAppHeader {
-    background-color: #FFFFFF !important;
-    border-bottom: 1px solid #ECEEE9 !important;
-    box-shadow: 0 1px 6px rgba(17, 24, 39, 0.04);
-    height: 3.75rem !important;
+    background-color: rgba(255, 255, 255, 0.96) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--geist-border) !important;
+    box-shadow: none !important;
+    height: 4.25rem !important;
+    display: flex !important;
+    align-items: center !important;
     z-index: 999 !important;
+}
+
+[data-testid="stToolbar"],
+[data-testid="stToolbar"] > div {
+    height: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Pin the active page title & subtitle inside the top-left of the stAppHeader navbar */
+.st-key-atlas_navbar_title {
+    position: fixed !important;
+    top: 0 !important;
+    left: 2.5rem !important;
+    height: 4.25rem !important;
+    width: auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    z-index: 1000001 !important;
+    pointer-events: none !important;
+}
+
+body:has(section[data-testid="stSidebar"][data-collapsed="false"]) .st-key-atlas_navbar_title {
+    left: calc(18.75rem + 2.5rem) !important;
+}
+
+body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_navbar_title {
+    left: 7.5rem !important;
+    padding-left: 0.85rem !important;
+}
+
+body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_navbar_title::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 1.75rem;
+    background-color: var(--geist-border);
+}
+
+.st-key-atlas_navbar_title > *,
+.st-key-atlas_navbar_title [data-testid="stElementContainer"],
+.st-key-atlas_navbar_title [data-testid="stMarkdown"],
+.st-key-atlas_navbar_title [data-testid="stMarkdownContainer"],
+.st-key-atlas_navbar_title [data-testid="stMarkdownContainer"] p {
+    width: auto !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.atlas-navbar-heading {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.14rem;
+    min-width: 0;
+    max-width: calc(100vw - 38rem);
+}
+
+.atlas-navbar-title {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--geist-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.atlas-navbar-subtitle {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 400;
+    letter-spacing: -0.005em;
+    line-height: 1.25;
+    color: var(--geist-text-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
 }
 
 /* Always keep the expand-sidebar button clearly visible on light header */
@@ -43,33 +163,34 @@ header.stAppHeader {
     display: inline-flex !important;
     visibility: visible !important;
     opacity: 1 !important;
-    color: var(--atlas-navy) !important;
-    background-color: #FFFFFF !important;
-    border: 1px solid var(--atlas-border) !important;
+    color: var(--geist-foreground) !important;
+    background-color: var(--geist-surface) !important;
+    border: 1px solid var(--geist-border) !important;
     border-radius: 6px !important;
     padding: 0.25rem !important;
     margin-left: 0.5rem !important;
+    box-shadow: var(--geist-shadow-sm) !important;
 }
 
 [data-testid="stExpandSidebarButton"] span,
 [data-testid="stExpandSidebarButton"] svg,
 [data-testid="stExpandSidebarButton"] * {
-    color: var(--atlas-navy) !important;
-    fill: var(--atlas-navy) !important;
+    color: var(--geist-foreground) !important;
+    fill: var(--geist-foreground) !important;
     visibility: visible !important;
     opacity: 1 !important;
 }
 
 [data-testid="stExpandSidebarButton"]:hover,
 [data-testid="stExpandSidebarButton"] button:hover {
-    background-color: var(--atlas-blue-soft) !important;
-    border-color: var(--atlas-blue) !important;
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border-strong) !important;
 }
 
 /* Main content spacing & max width balance */
 .main .block-container,
 [data-testid="stMainBlockContainer"] {
-    padding-top: 4.9rem;
+    padding-top: 5.25rem;
     padding-bottom: 3rem;
     padding-left: 2.5rem;
     padding-right: 2.5rem;
@@ -81,9 +202,11 @@ header.stAppHeader {
     position: fixed !important;
     top: 0 !important;
     right: 3.5rem !important;
-    height: 3.75rem !important;
+    height: 4.25rem !important;
     width: auto !important;
     display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     justify-content: flex-end !important;
     background: transparent !important;
@@ -92,20 +215,29 @@ header.stAppHeader {
     box-shadow: none !important;
     padding: 0 0.5rem !important;
     margin: 0 !important;
-    gap: 0.55rem !important;
+    gap: 0.5rem !important;
     z-index: 1000001 !important;
 }
 
-.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] {
+/* Normalize every Streamlit wrapper inside the right navbar so all items share one exact midline */
+.st-key-atlas_top_navbar > *,
+.st-key-atlas_top_navbar [data-testid="stElementContainer"],
+.st-key-atlas_top_navbar [data-testid="stMarkdown"],
+.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"],
+.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] p,
+.st-key-atlas_top_navbar [data-testid="stButton"] {
     width: auto !important;
-    display: flex !important;
-    align-items: center !important;
-}
-
-.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] p {
+    height: 2.125rem !important;
+    min-height: 2.125rem !important;
+    max-height: 2.125rem !important;
     margin: 0 !important;
+    padding: 0 !important;
     display: flex !important;
+    flex: 0 0 auto !important;
     align-items: center !important;
+    justify-content: center !important;
+    align-self: center !important;
+    line-height: 1 !important;
 }
 
 .atlas-navbar-chip {
@@ -113,15 +245,17 @@ header.stAppHeader {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    height: 2.25rem;
-    min-height: 2.25rem;
+    height: 2.125rem;
+    min-height: 2.125rem;
+    max-height: 2.125rem;
+    margin: 0;
     line-height: 1;
-    background-color: #F4F5F3;
-    color: #55625E;
-    border: 1px solid #E2E7E4;
-    border-radius: 999px;
-    padding: 0 1rem;
-    font-size: 0.85rem;
+    background-color: var(--geist-surface-subtle);
+    color: var(--geist-text-muted);
+    border: 1px solid var(--geist-border);
+    border-radius: 6px;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     white-space: nowrap;
     max-width: 48vw;
@@ -130,88 +264,112 @@ header.stAppHeader {
 }
 
 .atlas-navbar-chip--active {
-    background-color: #E8EFEA;
-    color: #466159;
-    border-color: #C8D8D1;
-    font-weight: 600;
+    background-color: var(--geist-surface);
+    color: var(--geist-foreground);
+    border-color: var(--geist-border-strong);
+    font-weight: 500;
+    box-shadow: var(--geist-shadow-sm);
 }
 
 .st-key-atlas_top_navbar [data-testid="stButton"] button {
     box-sizing: border-box !important;
-    height: 2.25rem !important;
-    min-height: 2.25rem !important;
+    height: 2.125rem !important;
+    min-height: 2.125rem !important;
+    max-height: 2.125rem !important;
+    margin: 0 !important;
     line-height: 1 !important;
-    border-radius: 999px !important;
-    font-weight: 600 !important;
-    font-size: 0.85rem !important;
-    padding: 0 1rem !important;
+    border-radius: 6px !important;
+    font-weight: 500 !important;
+    font-size: 0.8125rem !important;
+    padding: 0 0.8rem !important;
     white-space: nowrap !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
 
 .st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"] {
-    background-color: #FFFFFF !important;
-    color: #466159 !important;
-    border: 1px solid #C8D8D1 !important;
+    background-color: var(--geist-surface) !important;
+    color: var(--geist-foreground) !important;
+    border: 1px solid var(--geist-border) !important;
+    box-shadow: var(--geist-shadow-sm) !important;
 }
 
 .st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"]:hover {
-    background-color: #E8EFEA !important;
-    border-color: #466159 !important;
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border-strong) !important;
 }
 
 .st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"] {
-    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
+    background-color: var(--geist-foreground) !important;
     color: #FFFFFF !important;
-    border: none !important;
-    box-shadow: 0 4px 10px rgba(70, 97, 89, 0.24) !important;
+    border: 1px solid var(--geist-foreground) !important;
+    box-shadow: var(--geist-shadow-sm) !important;
 }
 
 .st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"]:hover {
-    background: linear-gradient(115deg, #6A867B 0%, #3D564E 100%) !important;
+    background-color: var(--geist-foreground-hover) !important;
+    border-color: var(--geist-foreground-hover) !important;
 }
 
 /* Global Filters dialog polish */
 [data-testid="stDialog"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background-color: #466159 !important;
+    background-color: var(--geist-foreground) !important;
     color: #FFFFFF !important;
-    border-radius: 999px !important;
+    border-radius: 6px !important;
 }
 
 [data-testid="stDialog"] [data-testid="stButton"] button[kind="primary"] {
-    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
+    background-color: var(--geist-foreground) !important;
     color: #FFFFFF !important;
-    border: none !important;
-    border-radius: 999px !important;
-    font-weight: 600 !important;
+    border: 1px solid var(--geist-foreground) !important;
+    border-radius: 6px !important;
+    font-weight: 500 !important;
+}
+
+[data-testid="stDialog"] [data-testid="stButton"] button[kind="primary"]:hover {
+    background-color: var(--geist-foreground-hover) !important;
+    border-color: var(--geist-foreground-hover) !important;
 }
 
 [data-testid="stDialog"] [data-testid="stButton"] button[kind="secondary"] {
-    border-radius: 999px !important;
-    border: 1px solid #466159 !important;
-    color: #466159 !important;
-    font-weight: 600 !important;
+    background-color: var(--geist-surface) !important;
+    border-radius: 6px !important;
+    border: 1px solid var(--geist-border) !important;
+    color: var(--geist-foreground) !important;
+    font-weight: 500 !important;
 }
 
-/* Sidebar — Minimalist White with Sage Green Pill Active State */
+[data-testid="stDialog"] [data-testid="stButton"] button[kind="secondary"]:hover {
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border-strong) !important;
+}
+
+/* Global input & button Geist radius polish */
+[data-baseweb="select"] > div,
+[data-testid="stDateInput"] input {
+    border-radius: 6px !important;
+    border-color: var(--geist-border) !important;
+}
+
+/* Sidebar — Crisp Minimalist White with Monochrome Geist Active State */
 section[data-testid="stSidebar"] {
-    background-color: #FFFFFF;
-    border-right: 1px solid #ECEEF2;
+    background-color: var(--geist-surface);
+    border-right: 1px solid var(--geist-border);
 }
 
 section[data-testid="stSidebar"][data-collapsed="false"] {
-    min-width: 280px;
+    min-width: 268px;
 }
 
 section[data-testid="stSidebar"] > div:first-child {
-    background-color: #FFFFFF;
+    background-color: var(--geist-surface);
 }
 
 /* Sidebar logo container */
 [data-testid="stSidebarHeader"] {
-    padding: 1.4rem 1.15rem 1rem 1.15rem;
+    padding: 1.25rem 1.1rem 0.9rem 1.1rem;
     border-bottom: none;
     margin-bottom: 0.25rem;
 }
@@ -219,49 +377,49 @@ section[data-testid="stSidebar"] > div:first-child {
 /* Sidebar collapse button visibility on white sidebar */
 [data-testid="stSidebarHeader"] button,
 [data-testid="stSidebarCollapseButton"] button {
-    color: #4B5563 !important;
-    border-radius: 999px !important;
+    color: var(--geist-text-muted) !important;
+    border-radius: 6px !important;
     visibility: visible !important;
     opacity: 1 !important;
 }
 
 [data-testid="stSidebarCollapseButton"] span,
 [data-testid="stSidebarCollapseButton"] svg {
-    color: #4B5563 !important;
-    fill: #4B5563 !important;
+    color: var(--geist-text-muted) !important;
+    fill: var(--geist-text-muted) !important;
 }
 
 [data-testid="stSidebarHeader"] button:hover,
 [data-testid="stSidebarCollapseButton"] button:hover {
-    color: #111111 !important;
-    background-color: #F3F4F6 !important;
+    color: var(--geist-foreground) !important;
+    background-color: var(--geist-surface-subtle) !important;
 }
 
 /* Sidebar section headers (from st.navigation mapping) */
 [data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"],
 [data-testid="stSidebarNavSeparator"] {
-    color: #9CA3AF;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    color: var(--geist-text-subtle);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    padding: 0.85rem 1.15rem 0.35rem 1.15rem;
+    padding: 0.9rem 1.1rem 0.35rem 1.1rem;
 }
 
-/* Navigation links — spacious rounded pills */
+/* Navigation links — crisp Geist rounded-md rows */
 [data-testid="stSidebarNav"] a,
 [data-testid="stSidebarNavLink"] {
     position: relative;
     display: flex;
     align-items: center;
-    color: #374151 !important;
-    border-radius: 999px !important;
-    padding: 0.68rem 1.15rem !important;
-    margin: 0.2rem 0.75rem !important;
-    font-size: 0.94rem;
-    font-weight: 500;
-    border-left: none !important;
-    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    color: var(--geist-text-secondary) !important;
+    border-radius: 6px !important;
+    padding: 0.55rem 0.85rem !important;
+    margin: 0.12rem 0.7rem !important;
+    font-size: 0.875rem;
+    font-weight: 450;
+    border: 1px solid transparent !important;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 [data-testid="stSidebarNav"] a span,
@@ -272,193 +430,182 @@ section[data-testid="stSidebar"] > div:first-child {
 
 [data-testid="stSidebarNav"] a:hover,
 [data-testid="stSidebarNavLink"]:hover {
-    background-color: #E8EFEA !important;
-    color: #466159 !important;
+    background-color: var(--geist-surface-subtle) !important;
+    color: var(--geist-foreground) !important;
 }
 
-/* Active navigation item — sage green gradient pill with right chevron */
+/* Active navigation item — authentic Geist subtle surface with crisp black text */
 [data-testid="stSidebarNav"] a[aria-current="page"],
 [data-testid="stSidebarNavLink"][aria-current="page"] {
-    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
-    color: #FFFFFF !important;
+    background-color: var(--geist-surface-active) !important;
+    color: var(--geist-foreground) !important;
     font-weight: 600;
-    box-shadow: 0 5px 14px rgba(70, 97, 89, 0.28);
-    padding-right: 2.2rem !important;
+    border: 1px solid var(--geist-border) !important;
+    box-shadow: none !important;
 }
 
 [data-testid="stSidebarNav"] a[aria-current="page"]:hover,
 [data-testid="stSidebarNavLink"][aria-current="page"]:hover {
-    background: linear-gradient(115deg, #6A867B 0%, #3D564E 100%) !important;
-    color: #FFFFFF !important;
+    background-color: #E8E8E8 !important;
+    color: var(--geist-black) !important;
 }
 
-[data-testid="stSidebarNav"] a[aria-current="page"]::after,
-[data-testid="stSidebarNavLink"][aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    right: 1.15rem;
-    top: 50%;
-    width: 6px;
-    height: 6px;
-    border-top: 1.8px solid #FFFFFF;
-    border-right: 1.8px solid #FFFFFF;
-    transform: translateY(-50%) rotate(45deg);
-}
-
-/* Sidebar filter controls & metadata styled to match white minimalist sidebar */
+/* Sidebar filter controls & metadata */
 section[data-testid="stSidebar"] .atlas-sidebar-divider {
     height: 1px;
-    background-color: #ECEEF2;
+    background-color: var(--geist-border);
     margin: 1rem 0.75rem 0.85rem 0.75rem;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-section-label {
-    color: #9CA3AF;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    color: var(--geist-text-subtle);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     margin: 0.25rem 0 0.65rem 0;
 }
 
 section[data-testid="stSidebar"] .atlas-filter-group-label {
-    color: #111111;
-    font-size: 0.84rem;
+    color: var(--geist-foreground);
+    font-size: 0.8125rem;
     font-weight: 600;
     margin: 0.2rem 0 0.35rem 0;
 }
 
 section[data-testid="stSidebar"] .atlas-filter-hint {
-    color: #6B7280;
-    font-size: 0.73rem;
+    color: var(--geist-text-muted);
+    font-size: 0.72rem;
     margin: -0.35rem 0 0.8rem 0;
 }
 
-/* Crisp dark labels for sidebar filter widgets on white background */
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] label,
 section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p {
-    color: #374151 !important;
-    font-size: 0.82rem !important;
+    color: var(--geist-text-secondary) !important;
+    font-size: 0.8125rem !important;
     font-weight: 500 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stDateInput"] input {
-    background-color: #F9FAFB !important;
-    color: #111111 !important;
-    border-radius: 10px;
+    background-color: var(--geist-bg) !important;
+    color: var(--geist-foreground) !important;
+    border-radius: 6px;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
-    background-color: #F9FAFB !important;
-    color: #111111 !important;
-    border-radius: 10px;
-    border-color: #E5E7EB !important;
+    background-color: var(--geist-bg) !important;
+    color: var(--geist-foreground) !important;
+    border-radius: 6px;
+    border-color: var(--geist-border) !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
-    background-color: #466159 !important;
+    background-color: var(--geist-foreground) !important;
     color: #FFFFFF !important;
-    border-radius: 999px !important;
+    border-radius: 6px !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button {
-    background-color: #FFFFFF !important;
-    color: #466159 !important;
-    border: 1px solid #466159 !important;
-    border-radius: 999px !important;
-    font-weight: 600;
+    background-color: var(--geist-surface) !important;
+    color: var(--geist-foreground) !important;
+    border: 1px solid var(--geist-border) !important;
+    border-radius: 6px !important;
+    font-weight: 500;
     margin-top: 0.4rem;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 section[data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
-    border-color: #466159 !important;
+    background-color: var(--geist-foreground) !important;
+    border-color: var(--geist-foreground) !important;
     color: #FFFFFF !important;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-meta {
     margin-top: 1.5rem;
-    padding: 1rem 0.75rem 0.5rem 0.75rem;
-    border-top: 1px solid #ECEEF2;
-    color: #6B7280;
-    font-size: 0.78rem;
-    line-height: 1.5;
+    padding: 0.9rem 0.75rem 0.5rem 0.75rem;
+    border-top: 1px solid var(--geist-border);
+    color: var(--geist-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.55;
 }
 
 section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
-    color: #111111;
-    font-weight: 700;
+    color: var(--geist-foreground);
+    font-weight: 600;
     display: block;
     margin-bottom: 0.15rem;
 }
 
-/* KPI summary cards — soft rounded modern aesthetic */
+/* KPI summary cards — flat Geist hairline cards */
 .atlas-kpi-section {
     margin-bottom: 1.5rem;
 }
 
 .atlas-section-heading {
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--atlas-text-subtle);
-    margin: 0 0 0.85rem 0;
+    color: var(--geist-text-muted);
+    margin: 0 0 0.75rem 0;
 }
 
 .atlas-kpi-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.15rem;
+    gap: 1rem;
 }
 
 .atlas-kpi-card {
-    background-color: #FFFFFF;
-    border: 1px solid #ECEEE9;
-    border-radius: 20px;
-    padding: 1.35rem 1.45rem;
-    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 8px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--geist-shadow-sm);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
-    min-height: 112px;
-    transition: box-shadow 0.18s ease, transform 0.18s ease;
+    gap: 0.9rem;
+    min-height: 108px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .atlas-kpi-card:hover {
-    box-shadow: 0 8px 22px rgba(17, 24, 39, 0.08);
-    transform: translateY(-2px);
+    border-color: var(--geist-border-strong);
+    box-shadow: var(--geist-shadow-md);
 }
 
 .atlas-kpi-card--featured {
-    background: linear-gradient(115deg, #749085 0%, #466159 100%);
-    border: 1px solid #4F6B62;
-    box-shadow: 0 6px 18px rgba(70, 97, 89, 0.22);
+    background-color: var(--geist-foreground);
+    border: 1px solid var(--geist-foreground);
+    box-shadow: var(--geist-shadow-sm);
 }
 
 .atlas-kpi-card--featured:hover {
-    box-shadow: 0 10px 26px rgba(70, 97, 89, 0.30);
+    background-color: #1F1F1F;
+    border-color: #1F1F1F;
+    box-shadow: var(--geist-shadow-md);
 }
 
 .atlas-kpi-badge {
-    width: 48px;
-    height: 48px;
-    border-radius: 999px;
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    border: 1px solid var(--geist-border);
+    background-color: var(--geist-surface-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
 
-.atlas-kpi-badge--sage {
-    background-color: #E8EFEA;
-}
-
-.atlas-kpi-badge--sand {
-    background-color: #F4ECE0;
+.atlas-kpi-badge--sage,
+.atlas-kpi-badge--sand,
+.atlas-kpi-badge--neutral {
+    background-color: var(--geist-surface-subtle);
+    border-color: var(--geist-border);
 }
 
 .atlas-kpi-body {
@@ -469,17 +616,18 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 .atlas-kpi-label {
-    font-size: 0.82rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    letter-spacing: 0.01em;
-    color: #828D97;
+    letter-spacing: -0.005em;
+    color: var(--geist-text-muted);
     margin-bottom: 0.3rem;
 }
 
 .atlas-kpi-value {
-    font-size: 1.48rem;
-    font-weight: 700;
-    color: #111827;
+    font-size: 1.45rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--geist-foreground);
     line-height: 1.18;
     font-variant-numeric: tabular-nums;
     margin-bottom: 0.25rem;
@@ -488,12 +636,12 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 .atlas-kpi-subtitle {
     font-size: 0.72rem;
-    color: #9CA3AF;
+    color: var(--geist-text-subtle);
     line-height: 1.3;
 }
 
 .atlas-kpi-card--featured .atlas-kpi-label {
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.72);
 }
 
 .atlas-kpi-card--featured .atlas-kpi-value {
@@ -501,7 +649,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 .atlas-kpi-card--featured .atlas-kpi-subtitle {
-    color: rgba(255, 255, 255, 0.68);
+    color: rgba(255, 255, 255, 0.56);
 }
 
 .atlas-kpi-bars,
@@ -512,21 +660,20 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 /* Chart card container styling (matches KPI & header cards) */
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: var(--atlas-surface);
-    border: 1px solid var(--atlas-border);
-    border-radius: 10px;
-    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 8px;
+    box-shadow: var(--geist-shadow-sm);
 }
 
 /* Temporary filter validation card */
 .atlas-filter-status-card {
-    background-color: var(--atlas-surface);
-    border: 1px solid var(--atlas-border);
-    border-left: 4px solid var(--atlas-blue);
-    border-radius: 10px;
-    padding: 1.15rem 1.4rem;
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 8px;
+    padding: 1.15rem 1.35rem;
     margin-bottom: 1.25rem;
-    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
+    box-shadow: var(--geist-shadow-sm);
 }
 
 .atlas-filter-status-header {
@@ -539,169 +686,171 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 .atlas-filter-status-tag {
     display: inline-block;
-    background-color: var(--atlas-blue-soft);
-    color: var(--atlas-navy);
-    border: 1px solid #C8D8D1;
-    border-radius: 999px;
-    padding: 0.18rem 0.65rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    background-color: var(--geist-surface-subtle);
+    color: var(--geist-foreground);
+    border: 1px solid var(--geist-border);
+    border-radius: 9999px;
+    padding: 0.16rem 0.6rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
 }
 
 .atlas-filter-status-title {
-    font-size: 0.96rem;
+    font-size: 0.9375rem;
     font-weight: 600;
-    color: var(--atlas-navy);
+    letter-spacing: -0.01em;
+    color: var(--geist-foreground);
 }
 
 .atlas-filter-status-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 0.75rem 1rem;
+    gap: 0.7rem 0.9rem;
 }
 
 .atlas-filter-status-item {
-    background-color: var(--atlas-bg);
-    border: 1px solid #E4EBF1;
+    background-color: var(--geist-bg);
+    border: 1px solid var(--geist-border);
     border-radius: 6px;
     padding: 0.55rem 0.75rem;
 }
 
 .atlas-filter-status-key {
     display: block;
-    font-size: 0.71rem;
-    font-weight: 700;
+    font-size: 0.6875rem;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--atlas-text-subtle);
+    color: var(--geist-text-subtle);
     margin-bottom: 0.2rem;
 }
 
 .atlas-filter-status-val {
     display: block;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--atlas-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--geist-foreground);
     word-break: break-word;
 }
 
 .atlas-mono {
     font-variant-numeric: tabular-nums;
-    color: var(--atlas-navy);
+    color: var(--geist-foreground);
 }
 
 .atlas-filter-notice {
     margin-top: 0.85rem;
     padding: 0.65rem 0.9rem;
     border-radius: 6px;
-    background-color: #FEF7E6;
-    border: 1px solid #F2D694;
-    color: #7A5200;
-    font-size: 0.86rem;
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+    font-size: 0.85rem;
 }
 
 .atlas-filter-notice--error {
-    background-color: #FDF2F2;
-    border-color: #F5C2C2;
+    background-color: #FEF2F2;
+    border-color: #FECACA;
     color: #991B1B;
 }
 
-/* Page header card */
+/* Page header card — clean Geist flat header */
 .atlas-page-header {
-    background-color: var(--atlas-surface);
-    border: 1px solid var(--atlas-border);
-    border-top: 4px solid var(--atlas-navy);
-    border-radius: 10px;
-    padding: 1.5rem 1.75rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.06);
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 8px;
+    padding: 1.4rem 1.65rem;
+    margin-bottom: 1.4rem;
+    box-shadow: var(--geist-shadow-sm);
 }
 
 .atlas-eyebrow {
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--atlas-blue);
+    color: var(--geist-text-muted);
     margin: 0 0 0.35rem 0;
 }
 
 .atlas-page-title {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: var(--atlas-navy);
-    margin: 0 0 0.45rem 0;
-    line-height: 1.25;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--geist-foreground);
+    margin: 0 0 0.35rem 0;
+    line-height: 1.2;
 }
 
 .atlas-page-description {
-    font-size: 0.98rem;
-    color: var(--atlas-text-muted);
+    font-size: 0.9375rem;
+    color: var(--geist-text-muted);
     margin: 0;
     line-height: 1.5;
 }
 
 /* Placeholder content card */
 .atlas-placeholder-card {
-    background-color: var(--atlas-surface);
-    border: 1px solid var(--atlas-border);
-    border-radius: 10px;
-    padding: 2rem 2rem 1.75rem 2rem;
-    box-shadow: 0 1px 3px rgba(23, 61, 88, 0.05);
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 8px;
+    padding: 1.75rem 1.75rem 1.5rem 1.75rem;
+    box-shadow: var(--geist-shadow-sm);
 }
 
 .atlas-status-badge {
     display: inline-block;
-    background-color: var(--atlas-blue-soft);
-    color: var(--atlas-navy);
-    border: 1px solid #C8D8D1;
-    border-radius: 999px;
-    padding: 0.25rem 0.75rem;
-    font-size: 0.74rem;
-    font-weight: 600;
+    background-color: var(--geist-surface-subtle);
+    color: var(--geist-foreground);
+    border: 1px solid var(--geist-border);
+    border-radius: 9999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    margin-bottom: 1rem;
+    margin-bottom: 0.9rem;
 }
 
 .atlas-placeholder-title {
-    font-size: 1.2rem;
+    font-size: 1.125rem;
     font-weight: 600;
-    color: var(--atlas-navy);
-    margin: 0 0 0.5rem 0;
+    letter-spacing: -0.015em;
+    color: var(--geist-foreground);
+    margin: 0 0 0.45rem 0;
 }
 
 .atlas-placeholder-text {
-    font-size: 0.95rem;
-    color: var(--atlas-text-muted);
-    margin: 0 0 1.25rem 0;
+    font-size: 0.9rem;
+    color: var(--geist-text-muted);
+    margin: 0 0 1.2rem 0;
     line-height: 1.6;
     max-width: 72ch;
 }
 
 .atlas-planned-box {
-    background-color: var(--atlas-bg);
-    border: 1px dashed #BACBC4;
-    border-radius: 8px;
-    padding: 1.1rem 1.25rem;
+    background-color: var(--geist-bg);
+    border: 1px dashed var(--geist-border-strong);
+    border-radius: 6px;
+    padding: 1rem 1.2rem;
 }
 
 .atlas-planned-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--atlas-text-subtle);
-    margin: 0 0 0.6rem 0;
+    color: var(--geist-text-subtle);
+    margin: 0 0 0.5rem 0;
 }
 
 .atlas-planned-list {
     margin: 0;
     padding-left: 1.2rem;
-    color: var(--atlas-text);
-    font-size: 0.92rem;
+    color: var(--geist-text-secondary);
+    font-size: 0.875rem;
     line-height: 1.75;
 }
 
@@ -713,11 +862,30 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 @media (max-width: 768px) {
+    .st-key-atlas_navbar_title,
+    body:has(section[data-testid="stSidebar"][data-collapsed="false"]) .st-key-atlas_navbar_title,
+    body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_navbar_title {
+        left: 6.75rem !important;
+        padding-left: 0.65rem !important;
+    }
+
+    .atlas-navbar-heading {
+        max-width: 46vw;
+    }
+
+    .atlas-navbar-title {
+        font-size: 0.95rem;
+    }
+
+    .atlas-navbar-subtitle {
+        display: none;
+    }
+
     .main .block-container,
     [data-testid="stMainBlockContainer"] {
         padding-left: 1rem;
         padding-right: 1rem;
-        padding-top: 4.5rem;
+        padding-top: 5rem;
     }
 
     .st-key-atlas_top_navbar {
@@ -746,6 +914,6 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     }
 
     .atlas-kpi-value {
-        font-size: 1.4rem;
+        font-size: 1.35rem;
     }
 }

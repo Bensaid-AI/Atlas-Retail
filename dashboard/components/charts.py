@@ -26,20 +26,20 @@ from retail_bi.analytics.olap import drill_down_data, rollup_data
 from retail_bi.analytics.rankings import top_products_by_revenue, top_stores_by_revenue
 from retail_bi.analytics.trends import monthly_revenue
 
-# Atlas Retail sage-slate green BI palette
-ATLAS_NAVY = "#466159"
-ATLAS_BLUE = "#749085"
-ATLAS_BLUE_FILL = "rgba(116, 144, 133, 0.16)"
-ATLAS_GRID = "#E4E8E6"
-ATLAS_TEXT = "#111827"
-ATLAS_MUTED = "#55625E"
+# Atlas Retail Vercel Light Mode (Geist monochrome) chart palette
+ATLAS_NAVY = "#171717"
+ATLAS_BLUE = "#737373"
+ATLAS_BLUE_FILL = "rgba(23, 23, 23, 0.06)"
+ATLAS_GRID = "#EAEAEA"
+ATLAS_TEXT = "#171717"
+ATLAS_MUTED = "#666666"
 
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
 _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
 _TOP_PRODUCTS_REQUIRED_COLUMNS: tuple[str, ...] = ("product_id", "product_name", "net_revenue")
 _STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_revenue")
 _STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
-_PLOT_FONT = "Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif"
+_PLOT_FONT = "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif"
 _PLOTLY_CONFIG: dict[str, object] = {
     "displayModeBar": "hover",
     "displaylogo": False,
@@ -170,9 +170,9 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             y=ordered["net_revenue"],
             mode="lines+markers",
             name="Net Revenue",
-            line={"color": ATLAS_BLUE, "width": 3, "shape": "linear"},
+            line={"color": ATLAS_NAVY, "width": 2.2, "shape": "linear"},
             marker={
-                "size": 7,
+                "size": 6,
                 "color": ATLAS_NAVY,
                 "line": {"color": "#FFFFFF", "width": 1.5},
             },
@@ -198,7 +198,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         title={
             "text": (
                 "<b>Monthly Net Revenue Trend (MAD)</b>"
-                "<br><span style='font-size:12px;color:#526477;'>"
+                "<br><span style='font-size:12px;color:#666666;'>"
                 "Aggregated by calendar month • Completed orders only"
                 "</span>"
             ),
@@ -207,7 +207,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             "font": {"size": 17, "color": ATLAS_NAVY},
         },
         font={
-            "family": "Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif",
+            "family": _PLOT_FONT,
             "color": ATLAS_TEXT,
             "size": 12,
         },
@@ -411,7 +411,7 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
         title={
             "text": (
                 "<b>Revenue by Product Category (MAD)</b>"
-                "<br><span style='font-size:12px;color:#526477;'>"
+                "<br><span style='font-size:12px;color:#666666;'>"
                 "Sorted highest to lowest • Completed orders only"
                 "</span>"
             ),
@@ -583,7 +583,7 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
         title={
             "text": (
                 f"<b>Top {len(ordered)} Products by Revenue (MAD)</b>"
-                "<br><span style='font-size:12px;color:#526477;'>"
+                "<br><span style='font-size:12px;color:#666666;'>"
                 "Ranked highest to lowest net revenue • Completed orders only"
                 "</span>"
             ),
@@ -785,7 +785,7 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
         title={
             "text": (
                 "<b>Revenue by Store (MAD)</b>"
-                "<br><span style='font-size:12px;color:#55625E;'>"
+                "<br><span style='font-size:12px;color:#666666;'>"
                 "Sorted highest to lowest net revenue • Completed orders only"
                 "</span>"
             ),
@@ -1003,7 +1003,7 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
         title={
             "text": (
                 "<b>Revenue by Store City (MAD)</b>"
-                "<br><span style='font-size:12px;color:#55625E;'>"
+                "<br><span style='font-size:12px;color:#666666;'>"
                 "Grouped by store branch city (store_city) • Sorted highest to lowest"
                 "</span>"
             ),

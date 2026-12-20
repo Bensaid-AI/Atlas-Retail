@@ -219,20 +219,20 @@ def _icon_svg(icon: str, color: str) -> str:
 
 
 def _mini_bars_svg() -> str:
-    """Decorative rounded vertical bar glyph matching the reference KPI card."""
+    """Decorative rounded vertical bar glyph in Geist monochrome."""
     return (
         '<svg class="atlas-kpi-bars" xmlns="http://www.w3.org/2000/svg" '
         'width="54" height="44" viewBox="0 0 54 44" aria-hidden="true">'
-        '<rect x="2" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
-        '<rect x="2" y="13" width="6" height="29" rx="3" fill="#466159"/>'
-        '<rect x="13" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
-        '<rect x="13" y="24" width="6" height="18" rx="3" fill="#466159"/>'
-        '<rect x="24" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
-        '<rect x="24" y="16" width="6" height="26" rx="3" fill="#466159"/>'
-        '<rect x="35" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
-        '<rect x="35" y="8" width="6" height="34" rx="3" fill="#466159"/>'
-        '<rect x="46" y="2" width="6" height="40" rx="3" fill="#E8EFEA"/>'
-        '<rect x="46" y="30" width="6" height="12" rx="3" fill="#466159"/>'
+        '<rect x="2" y="2" width="6" height="40" rx="3" fill="#EAEAEA"/>'
+        '<rect x="2" y="13" width="6" height="29" rx="3" fill="#171717"/>'
+        '<rect x="13" y="2" width="6" height="40" rx="3" fill="#EAEAEA"/>'
+        '<rect x="13" y="24" width="6" height="18" rx="3" fill="#171717"/>'
+        '<rect x="24" y="2" width="6" height="40" rx="3" fill="#EAEAEA"/>'
+        '<rect x="24" y="16" width="6" height="26" rx="3" fill="#171717"/>'
+        '<rect x="35" y="2" width="6" height="40" rx="3" fill="#EAEAEA"/>'
+        '<rect x="35" y="8" width="6" height="34" rx="3" fill="#171717"/>'
+        '<rect x="46" y="2" width="6" height="40" rx="3" fill="#EAEAEA"/>'
+        '<rect x="46" y="30" width="6" height="12" rx="3" fill="#171717"/>'
         '</svg>'
     )
 
@@ -272,31 +272,26 @@ def render_kpi_cards(
             right_visual = _spark_svg(
                 f"atlas-spark-feat-{idx}",
                 "#FFFFFF",
-                "#D8E5DF",
+                "#A3A3A3",
                 "M4 38 C12 6, 20 8, 28 24 C35 38, 42 36, 48 16 C51 8, 56 8, 69 8",
-                stroke_w="3.4",
+                stroke_w="2.6",
             )
         elif card.variant == "icon_spark":
             left_badge = (
-                f'<div class="atlas-kpi-badge atlas-kpi-badge--sage">'
-                f'{_icon_svg(card.icon, "#5D7A70")}</div>'
+                f'<div class="atlas-kpi-badge atlas-kpi-badge--neutral">'
+                f'{_icon_svg(card.icon, "#171717")}</div>'
             )
             right_visual = _spark_svg(
                 f"atlas-spark-light-{idx}",
-                "#5D7A70",
-                "#94ABA3",
+                "#171717",
+                "#A3A3A3",
                 "M4 34 C14 34, 20 34, 25 22 C30 10, 36 6, 44 13 C50 18, 58 20, 68 20",
-                stroke_w="2.8",
+                stroke_w="2.4",
             )
-        elif card.variant == "icon_sand":
+        elif card.variant in ("icon_sand", "icon_sage"):
             left_badge = (
-                f'<div class="atlas-kpi-badge atlas-kpi-badge--sand">'
-                f'{_icon_svg(card.icon, "#8C7A63")}</div>'
-            )
-        elif card.variant == "icon_sage":
-            left_badge = (
-                f'<div class="atlas-kpi-badge atlas-kpi-badge--sage">'
-                f'{_icon_svg(card.icon, "#5D7A70")}</div>'
+                f'<div class="atlas-kpi-badge atlas-kpi-badge--neutral">'
+                f'{_icon_svg(card.icon, "#171717")}</div>'
             )
 
         cards_markup.append(

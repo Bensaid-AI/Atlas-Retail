@@ -1,20 +1,43 @@
-"""Data Quality & Detail page placeholder for Atlas Retail BI."""
+"""Data Quality & Detail page for Atlas Retail BI.
 
-from dashboard.components.filters import render_filter_status
-from dashboard.components.layout import render_placeholder_section
+Read-only governance page displaying:
+1. ETL & Data Quality Overview (status, timestamps, accepted/rejected KPIs, reconciliation).
+2. Quality Gate Checks (all checks and rejection-reason breakdown + optional quarantine preview).
+3. Transaction Detail Explorer (globally filtered, searchable table with UTF-8-SIG CSV export).
+"""
 
-render_filter_status()
+import streamlit as st
 
-render_placeholder_section(
-    heading="Visualizations Coming Soon",
-    message=(
-        "This page will expose ETL pipeline status, warehouse freshness, "
-        "data quality indicators, and detailed transaction records. These "
-        "components will be implemented in subsequent tasks."
-    ),
-    planned_items=[
-        "ETL run status and warehouse snapshot metadata",
-        "Data quality and validation indicator views",
-        "Searchable transaction-level detail table",
-    ],
+from dashboard.components.data_quality import (
+    DEFAULT_LATEST_QUALITY_REPORT,
+    DEFAULT_PUBLISHED_QUALITY_REPORT,
+    load_quality_report,
+    load_warehouse_metadata,
+    render_etl_status_cards,
+    render_quality_checks_table,
+    render_rejection_reasons_breakdown,
+    render_transaction_explorer,
 )
+from dashboard.components.filters import STATE_FILTERED_DF
+
+latest_report, latest_error = load_quality_report(DEFAULT_LATEST_QUALITY_REPORT)
+published_report, _ = load_quality_report(DEFAULT_PUBLISHED_QUALITY_REPORT)
+manifest, warehouse_fact_count, warehouse_error = load_warehouse_metadata()
+
+render_etl_status_cards(
+    latest_report=latest_report,
+    latest_error=latest_error,
+    published_report=published_report,
+    manifest=manifest,
+    warehouse_fact_count=warehouse_fact_count,
+    warehouse_error=warehouse_error,
+)
+
+render_quality_checks_table(
+    latest_report,
+    error_message=latest_error,
+)
+render_rejection_reasons_breakdown(latest_report)
+
+filtered_df = st.session_state.get(STATE_FILTERED_DF)
+render_transaction_explorer(filtered_df)

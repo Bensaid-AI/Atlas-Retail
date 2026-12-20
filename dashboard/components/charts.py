@@ -25,6 +25,7 @@ from retail_bi.analytics.models import CURRENCY_CODE
 from retail_bi.analytics.olap import drill_down_data, rollup_data
 from retail_bi.analytics.rankings import top_products_by_revenue, top_stores_by_revenue
 from retail_bi.analytics.trends import monthly_revenue
+from retail_bi.analytics.utils import prepare_financial_frame, safe_divide
 
 # Atlas Retail Vercel Light Mode (Geist monochrome) chart palette
 ATLAS_NAVY = "#171717"
@@ -39,6 +40,8 @@ _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
 _TOP_PRODUCTS_REQUIRED_COLUMNS: tuple[str, ...] = ("product_id", "product_name", "net_revenue")
 _STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_revenue")
 _STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
+_CUSTOMER_SEGMENT_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_segment", "net_revenue")
+_TOP_CUSTOMERS_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_id", "customer_name", "net_revenue")
 _PLOT_FONT = "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif"
 _PLOTLY_CONFIG: dict[str, object] = {
     "displayModeBar": "hover",
@@ -1070,3 +1073,558 @@ def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return city_df
+
+
+def compute_customer_segment_revenue(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate filtered Net Revenue by ``customer_segment`` (highest first).
+
+    Delegates financial validation to ``prepare_financial_frame()`` and
+    aggregations to ``retail_bi.analytics.olap.rollup_data()`` so all business
+    definitions remain in the analytics layer.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _CUSTOMER_SEGMENT_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build customer segment revenue chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        frame = prepare_financial_frame(
+            df,
+            _CUSTOMER_SEGMENT_REQUIRED_COLUMNS,
+            context="compute_customer_segment_revenue",
+        )
+        segment_df = rollup_data(
+            frame,
+            level=["customer_segment"],
+            metric="net_revenue",
+            aggfunc="sum",
+        )
+        if "gross_profit" in frame.columns:
+            gp_df = rollup_data(
+                frame,
+                level=["customer_segment"],
+                metric="gross_profit",
+                aggfunc="sum",
+            )
+            segment_df = segment_df.merge(gp_df, on="customer_segment", how="left")
+        if "order_id" in frame.columns:
+            orders_df = (
+                rollup_data(
+                    frame,
+                    level=["customer_segment"],
+                    metric="order_id",
+                    aggfunc="nunique",
+                )
+                .rename(columns={"order_id": "order_count"})
+            )
+            segment_df = segment_df.merge(orders_df, on="customer_segment", how="left")
+        if "quantity" in frame.columns:
+            qty_df = rollup_data(
+                frame,
+                level=["customer_segment"],
+                metric="quantity",
+                aggfunc="sum",
+            )
+            segment_df = segment_df.merge(qty_df, on="customer_segment", how="left")
+        if "customer_id" in frame.columns:
+            cust_df = (
+                rollup_data(
+                    frame,
+                    level=["customer_segment"],
+                    metric="customer_id",
+                    aggfunc="nunique",
+                )
+                .rename(columns={"customer_id": "active_customers"})
+            )
+            segment_df = segment_df.merge(cust_df, on="customer_segment", how="left")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if segment_df.empty:
+        return segment_df, None
+
+    ordered = segment_df.sort_values(
+        by=["net_revenue", "customer_segment"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    total_rev = float(ordered["net_revenue"].sum())
+    ordered["revenue_share_pct"] = pd.Series(
+        [
+            safe_divide(float(rev), total_rev, scale=100.0)
+            for rev in ordered["net_revenue"].to_numpy(dtype=float)
+        ],
+        index=ordered.index,
+        dtype="float64",
+    )
+
+    if "gross_profit" in ordered.columns:
+        ordered["gross_margin_pct"] = pd.Series(
+            [
+                safe_divide(float(gp), float(rev), scale=100.0)
+                if pd.notna(gp)
+                else None
+                for gp, rev in zip(
+                    ordered["gross_profit"].to_numpy(dtype=float),
+                    ordered["net_revenue"].to_numpy(dtype=float),
+                    strict=True,
+                )
+            ],
+            index=ordered.index,
+            dtype="float64",
+        )
+
+    return ordered, None
+
+
+def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
+    """Build a sorted Plotly bar chart of Net Revenue (MAD) by customer segment."""
+    ordered = segment_df.sort_values(
+        by=["net_revenue", "customer_segment"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    segments = ordered["customer_segment"].astype(str).tolist()
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(segments))]
+
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    qty_labels = (
+        [_format_optional_count(v) for v in ordered["quantity"]]
+        if "quantity" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    cust_labels = (
+        [_format_optional_count(v) for v in ordered["active_customers"]]
+        if "active_customers" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            segments,
+            rev_labels,
+            share_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            qty_labels,
+            cust_labels,
+            strict=True,
+        )
+    )
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=segments,
+            y=ordered["net_revenue"],
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Net Revenue: <b>%{customdata[1]}</b><br>"
+                "Share of Revenue: %{customdata[2]}<br>"
+                "Gross Profit: %{customdata[3]}<br>"
+                "Gross Margin: %{customdata[4]}<br>"
+                "Orders: %{customdata[5]}<br>"
+                "Units Sold: %{customdata[6]}<br>"
+                "Active Customers: %{customdata[7]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Revenue by Customer Segment (MAD)</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Sorted highest to lowest net revenue • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=400,
+        margin={"l": 20, "r": 24, "t": 78, "b": 54},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Customer Segment", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": segments,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+        yaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_customer_segment_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Revenue by Customer Segment bar chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Customer Segment Revenue</p>',
+        unsafe_allow_html=True,
+    )
+
+    segment_df, error_message = compute_customer_segment_revenue(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if segment_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "revenue by customer segment. Adjust or reset the filters to "
+                "view segment performance."
+            )
+        return segment_df
+
+    fig = build_customer_segment_figure(segment_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return segment_df
+
+
+def compute_top_customers_revenue(
+    df: pd.DataFrame | None,
+    *,
+    n: int = 10,
+) -> tuple[pd.DataFrame, str | None]:
+    """Return top ``n`` customers ranked by Net Revenue (MAD).
+
+    Uses ``prepare_financial_frame()``, ``rollup_data()``, and ``safe_divide()``
+    from ``retail_bi.analytics``. Ties in ``net_revenue`` are broken
+    deterministically by ascending ``customer_id`` (matching ``rankings.py``).
+    """
+    if isinstance(n, bool) or not isinstance(n, int) or n <= 0:
+        return pd.DataFrame(), f"Ranking size 'n' must be a positive integer, got {n!r}."
+
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _TOP_CUSTOMERS_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build top customers chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        frame = prepare_financial_frame(
+            df,
+            _TOP_CUSTOMERS_REQUIRED_COLUMNS,
+            context="compute_top_customers_revenue",
+        )
+        grouped = rollup_data(
+            frame,
+            level=["customer_id"],
+            metric="net_revenue",
+            aggfunc="sum",
+        )
+        meta_cols = [
+            col
+            for col in ("customer_name", "customer_segment", "customer_city")
+            if col in frame.columns
+        ]
+        if meta_cols:
+            meta_df = (
+                frame[["customer_id", *meta_cols]]
+                .groupby("customer_id", as_index=False, dropna=False)
+                .first()
+            )
+            grouped = meta_df.merge(grouped, on="customer_id", how="right")
+        if "gross_profit" in frame.columns:
+            gp_df = rollup_data(
+                frame,
+                level=["customer_id"],
+                metric="gross_profit",
+                aggfunc="sum",
+            )
+            grouped = grouped.merge(gp_df, on="customer_id", how="left")
+        if "order_id" in frame.columns:
+            orders_df = (
+                rollup_data(
+                    frame,
+                    level=["customer_id"],
+                    metric="order_id",
+                    aggfunc="nunique",
+                )
+                .rename(columns={"order_id": "order_count"})
+            )
+            grouped = grouped.merge(orders_df, on="customer_id", how="left")
+        if "quantity" in frame.columns:
+            qty_df = rollup_data(
+                frame,
+                level=["customer_id"],
+                metric="quantity",
+                aggfunc="sum",
+            )
+            grouped = grouped.merge(qty_df, on="customer_id", how="left")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if grouped.empty:
+        return grouped, None
+
+    if "gross_profit" in grouped.columns:
+        grouped["gross_margin_pct"] = pd.Series(
+            [
+                safe_divide(float(gp), float(rev), scale=100.0)
+                if pd.notna(gp)
+                else None
+                for gp, rev in zip(
+                    grouped["gross_profit"].to_numpy(dtype=float),
+                    grouped["net_revenue"].to_numpy(dtype=float),
+                    strict=True,
+                )
+            ],
+            index=grouped.index,
+            dtype="float64",
+        )
+
+    ranked = (
+        grouped.sort_values(
+            by=["net_revenue", "customer_id"],
+            ascending=[False, True],
+            na_position="last",
+        )
+        .head(n)
+        .reset_index(drop=True)
+    )
+    ranked.insert(0, "rank", range(1, len(ranked) + 1))
+    return ranked, None
+
+
+def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal Plotly bar chart for the Top 10 customers by Net Revenue (MAD)."""
+    ordered = top_customers_df.sort_values(
+        by=["net_revenue", "customer_id"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    raw_names = ordered["customer_name"].astype(str).tolist()
+    name_counts = pd.Series(raw_names).value_counts()
+    display_labels = [
+        f"{name} ({cid})" if name_counts[name] > 1 else name
+        for name, cid in zip(raw_names, ordered["customer_id"].astype(str).tolist(), strict=True)
+    ]
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(display_labels))]
+
+    rank_labels = (
+        [f"#{int(r)}" for r in ordered["rank"]]
+        if "rank" in ordered.columns
+        else [f"#{i + 1}" for i in range(len(ordered))]
+    )
+    id_labels = ordered["customer_id"].astype(str).tolist()
+    segment_labels = (
+        ordered["customer_segment"].astype(str).tolist()
+        if "customer_segment" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    city_labels = (
+        ordered["customer_city"].astype(str).tolist()
+        if "customer_city" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    qty_labels = (
+        [_format_optional_count(v) for v in ordered["quantity"]]
+        if "quantity" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            raw_names,
+            rank_labels,
+            id_labels,
+            segment_labels,
+            city_labels,
+            rev_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            qty_labels,
+            strict=True,
+        )
+    )
+
+    chart_height = max(360, 120 + 36 * len(ordered))
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=ordered["net_revenue"],
+            y=display_labels,
+            orientation="h",
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b> (%{customdata[1]} • %{customdata[2]})<br>"
+                "Segment: %{customdata[3]}<br>"
+                "City: %{customdata[4]}<br>"
+                "Net Revenue: <b>%{customdata[5]}</b><br>"
+                "Gross Profit: %{customdata[6]}<br>"
+                "Gross Margin: %{customdata[7]}<br>"
+                "Orders: %{customdata[8]}<br>"
+                "Units Sold: %{customdata[9]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                f"<b>Top {len(ordered)} Customers by Revenue (MAD)</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Ranked highest to lowest net revenue (ties broken by customer ID) • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=chart_height,
+        margin={"l": 20, "r": 110, "t": 72, "b": 54},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+        yaxis={
+            "title": {"text": "Customer", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": display_labels[::-1],
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+    )
+    return fig
+
+
+def render_top_customers_chart(
+    df: pd.DataFrame | None,
+    *,
+    n: int = 10,
+) -> pd.DataFrame:
+    """Render the interactive Top N Customers by Revenue horizontal bar chart."""
+    st.markdown(
+        f'<p class="atlas-section-heading">Top {n} Customers by Revenue</p>',
+        unsafe_allow_html=True,
+    )
+
+    top_customers_df, error_message = compute_top_customers_revenue(df, n=n)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if top_customers_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "top customers by revenue. Adjust or reset the filters to view "
+                "customer rankings."
+            )
+        return top_customers_df
+
+    fig = build_top_customers_figure(top_customers_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return top_customers_df

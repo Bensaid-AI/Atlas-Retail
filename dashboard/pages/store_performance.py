@@ -1,6 +1,12 @@
-"""Store Performance page placeholder for Atlas Retail BI."""
+"""Store Performance page for Atlas Retail BI."""
 
-from dashboard.components.filters import render_filter_status
+import streamlit as st
+
+from dashboard.components.charts import (
+    render_store_city_revenue_chart,
+    render_store_revenue_chart,
+)
+from dashboard.components.filters import STATE_FILTERED_DF, render_filter_status
 from dashboard.components.layout import render_page_header, render_placeholder_section
 
 render_page_header(
@@ -9,18 +15,19 @@ render_page_header(
     section="Analytics",
 )
 
+filtered_df = st.session_state.get(STATE_FILTERED_DF)
+render_store_revenue_chart(filtered_df)
+render_store_city_revenue_chart(filtered_df)
+
 render_filter_status()
 
 render_placeholder_section(
-    heading="Visualizations Coming Soon",
+    heading="Additional Analysis Coming Soon",
     message=(
-        "This page will compare retail branch performance across cities and "
-        "regions. Charts and comparative tables will be implemented in "
-        "subsequent tasks."
+        "Additional regional and cross-category matrix views will be added "
+        "in subsequent tasks."
     ),
     planned_items=[
-        "Store-level revenue and profitability rankings",
-        "City and regional performance comparisons",
         "Store-by-category revenue matrix views",
     ],
 )

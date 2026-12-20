@@ -27,10 +27,13 @@ body,
     background-color: var(--atlas-bg);
 }
 
-[data-testid="stHeader"] {
-    background-color: rgba(245, 247, 250, 0.96);
-    border-bottom: 1px solid var(--atlas-border);
-    z-index: 999;
+[data-testid="stHeader"],
+header.stAppHeader {
+    background-color: #FFFFFF !important;
+    border-bottom: 1px solid #ECEEE9 !important;
+    box-shadow: 0 1px 6px rgba(17, 24, 39, 0.04);
+    height: 3.75rem !important;
+    z-index: 999 !important;
 }
 
 /* Always keep the expand-sidebar button clearly visible on light header */
@@ -66,11 +69,130 @@ body,
 /* Main content spacing & max width balance */
 .main .block-container,
 [data-testid="stMainBlockContainer"] {
-    padding-top: 2rem;
+    padding-top: 4.9rem;
     padding-bottom: 3rem;
     padding-left: 2.5rem;
     padding-right: 2.5rem;
     max-width: 1440px;
+}
+
+/* Pin the Filters controls right inside the stAppHeader navbar */
+.st-key-atlas_top_navbar {
+    position: fixed !important;
+    top: 0 !important;
+    right: 3.5rem !important;
+    height: 3.75rem !important;
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0.5rem !important;
+    margin: 0 !important;
+    gap: 0.55rem !important;
+    z-index: 1000001 !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] {
+    width: auto !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stMarkdownContainer"] p {
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+.atlas-navbar-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    line-height: 1;
+    background-color: #F4F5F3;
+    color: #55625E;
+    border: 1px solid #E2E7E4;
+    border-radius: 999px;
+    padding: 0 1rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: 48vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.atlas-navbar-chip--active {
+    background-color: #E8EFEA;
+    color: #466159;
+    border-color: #C8D8D1;
+    font-weight: 600;
+}
+
+.st-key-atlas_top_navbar [data-testid="stButton"] button {
+    box-sizing: border-box !important;
+    height: 2.25rem !important;
+    min-height: 2.25rem !important;
+    line-height: 1 !important;
+    border-radius: 999px !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    padding: 0 1rem !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"] {
+    background-color: #FFFFFF !important;
+    color: #466159 !important;
+    border: 1px solid #C8D8D1 !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="secondary"]:hover {
+    background-color: #E8EFEA !important;
+    border-color: #466159 !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"] {
+    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    box-shadow: 0 4px 10px rgba(70, 97, 89, 0.24) !important;
+}
+
+.st-key-atlas_top_navbar [data-testid="stButton"] button[kind="primary"]:hover {
+    background: linear-gradient(115deg, #6A867B 0%, #3D564E 100%) !important;
+}
+
+/* Global Filters dialog polish */
+[data-testid="stDialog"] [data-testid="stMultiSelect"] [data-baseweb="tag"] {
+    background-color: #466159 !important;
+    color: #FFFFFF !important;
+    border-radius: 999px !important;
+}
+
+[data-testid="stDialog"] [data-testid="stButton"] button[kind="primary"] {
+    background: linear-gradient(115deg, #749085 0%, #466159 100%) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 999px !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stDialog"] [data-testid="stButton"] button[kind="secondary"] {
+    border-radius: 999px !important;
+    border: 1px solid #466159 !important;
+    color: #466159 !important;
+    font-weight: 600 !important;
 }
 
 /* Sidebar — Minimalist White with Sage Green Pill Active State */
@@ -595,7 +717,16 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     [data-testid="stMainBlockContainer"] {
         padding-left: 1rem;
         padding-right: 1rem;
-        padding-top: 1.25rem;
+        padding-top: 4.5rem;
+    }
+
+    .st-key-atlas_top_navbar {
+        right: 3rem !important;
+        padding: 0 0.25rem !important;
+    }
+
+    .atlas-navbar-chip {
+        display: none;
     }
 
     .atlas-page-header {

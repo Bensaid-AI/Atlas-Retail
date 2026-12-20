@@ -22,8 +22,8 @@ from retail_bi.analytics.exceptions import (
     SchemaValidationError,
 )
 from retail_bi.analytics.models import CURRENCY_CODE
-from retail_bi.analytics.olap import drill_down_data
-from retail_bi.analytics.rankings import top_products_by_revenue
+from retail_bi.analytics.olap import drill_down_data, rollup_data
+from retail_bi.analytics.rankings import top_products_by_revenue, top_stores_by_revenue
 from retail_bi.analytics.trends import monthly_revenue
 
 # Atlas Retail sage-slate green BI palette
@@ -37,6 +37,8 @@ ATLAS_MUTED = "#55625E"
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
 _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
 _TOP_PRODUCTS_REQUIRED_COLUMNS: tuple[str, ...] = ("product_id", "product_name", "net_revenue")
+_STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_revenue")
+_STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
 _PLOT_FONT = "Segoe UI, Inter, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif"
 _PLOTLY_CONFIG: dict[str, object] = {
     "displayModeBar": "hover",
@@ -652,3 +654,419 @@ def render_top_products_chart(
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return top_products_df
+
+
+def compute_store_revenue(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate filtered Net Revenue by store (highest first).
+
+    Delegates to ``retail_bi.analytics.rankings.top_stores_by_revenue()`` for
+    all stores present in the filtered dataset.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _STORE_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build store revenue chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    store_count = int(df["store_id"].nunique(dropna=False))
+    if store_count == 0:
+        return pd.DataFrame(), None
+
+    try:
+        ranked = top_stores_by_revenue(df, n=store_count)
+    except (SchemaValidationError, InvalidFilterError, ValueError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if ranked.empty:
+        return ranked, None
+
+    total_rev = float(ranked["net_revenue"].sum())
+    if total_rev > 0.0:
+        ranked["revenue_share_pct"] = (ranked["net_revenue"].astype(float) / total_rev) * 100.0
+    else:
+        ranked["revenue_share_pct"] = float("nan")
+
+    return ranked, None
+
+
+def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
+    """Build a sorted Plotly bar chart of Net Revenue (MAD) by store."""
+    ordered = store_df.sort_values(
+        by=["net_revenue", "store_id"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    store_names = ordered["store_name"].astype(str).tolist()
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(store_names))]
+
+    city_labels = (
+        ordered["store_city"].astype(str).tolist()
+        if "store_city" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    region_labels = (
+        ordered["region"].astype(str).tolist()
+        if "region" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            store_names,
+            city_labels,
+            region_labels,
+            rev_labels,
+            share_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            strict=True,
+        )
+    )
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=store_names,
+            y=ordered["net_revenue"],
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v) / 1_000_000:,.2f}M" if float(v) >= 1_000_000 else f"{float(v):,.0f}" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "City: %{customdata[1]} (%{customdata[2]})<br>"
+                "Net Revenue: <b>%{customdata[3]}</b><br>"
+                "Share of Revenue: %{customdata[4]}<br>"
+                "Gross Profit: %{customdata[5]}<br>"
+                "Gross Margin: %{customdata[6]}<br>"
+                "Orders: %{customdata[7]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    tick_angle = -25 if len(store_names) > 5 else 0
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Revenue by Store (MAD)</b>"
+                "<br><span style='font-size:12px;color:#55625E;'>"
+                "Sorted highest to lowest net revenue • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=420,
+        margin={"l": 20, "r": 24, "t": 78, "b": 78},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Store", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": store_names,
+            "tickangle": tick_angle,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 11},
+        },
+        yaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_store_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Revenue by Store bar chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Store Revenue Comparison</p>',
+        unsafe_allow_html=True,
+    )
+
+    store_df, error_message = compute_store_revenue(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if store_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "revenue by store. Adjust or reset the filters to view store "
+                "performance."
+            )
+        return store_df
+
+    fig = build_store_revenue_figure(store_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return store_df
+
+
+def compute_store_city_revenue(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate filtered Net Revenue by ``store_city`` (highest first).
+
+    Delegates to ``retail_bi.analytics.olap.rollup_data()`` strictly using
+    ``store_city`` (never ``customer_city``).
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _STORE_CITY_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build store city revenue chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        city_df = rollup_data(df, level=["store_city"], metric="net_revenue", aggfunc="sum")
+        if "gross_profit" in df.columns:
+            gp_df = rollup_data(df, level=["store_city"], metric="gross_profit", aggfunc="sum")
+            city_df = city_df.merge(gp_df, on="store_city", how="left")
+        if "order_id" in df.columns:
+            orders_df = (
+                rollup_data(df, level=["store_city"], metric="order_id", aggfunc="nunique")
+                .rename(columns={"order_id": "order_count"})
+            )
+            city_df = city_df.merge(orders_df, on="store_city", how="left")
+        if "store_id" in df.columns:
+            stores_df = (
+                rollup_data(df, level=["store_city"], metric="store_id", aggfunc="nunique")
+                .rename(columns={"store_id": "store_count"})
+            )
+            city_df = city_df.merge(stores_df, on="store_city", how="left")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if city_df.empty:
+        return city_df, None
+
+    ordered = city_df.sort_values(
+        by=["net_revenue", "store_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    total_rev = float(ordered["net_revenue"].sum())
+    if total_rev > 0.0:
+        ordered["revenue_share_pct"] = (ordered["net_revenue"].astype(float) / total_rev) * 100.0
+    else:
+        ordered["revenue_share_pct"] = float("nan")
+
+    if "gross_profit" in ordered.columns:
+        ordered["gross_margin_pct"] = ordered.apply(
+            lambda row: (
+                (float(row["gross_profit"]) / float(row["net_revenue"])) * 100.0
+                if pd.notna(row["gross_profit"]) and float(row["net_revenue"]) != 0.0
+                else float("nan")
+            ),
+            axis=1,
+        )
+
+    return ordered, None
+
+
+def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
+    """Build a sorted Plotly bar chart of Net Revenue (MAD) by ``store_city``."""
+    ordered = city_df.sort_values(
+        by=["net_revenue", "store_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    cities = ordered["store_city"].astype(str).tolist()
+    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(cities))]
+
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    store_count_labels = (
+        [_format_optional_count(v) for v in ordered["store_count"]]
+        if "store_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            cities,
+            rev_labels,
+            share_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            store_count_labels,
+            strict=True,
+        )
+    )
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=cities,
+            y=ordered["net_revenue"],
+            marker={"color": colors, "line": {"width": 0}},
+            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Net Revenue: <b>%{customdata[1]}</b><br>"
+                "Share of Revenue: %{customdata[2]}<br>"
+                "Gross Profit: %{customdata[3]}<br>"
+                "Gross Margin: %{customdata[4]}<br>"
+                "Orders: %{customdata[5]}<br>"
+                "Active Stores: %{customdata[6]}"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Revenue by Store City (MAD)</b>"
+                "<br><span style='font-size:12px;color:#55625E;'>"
+                "Grouped by store branch city (store_city) • Sorted highest to lowest"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=400,
+        margin={"l": 20, "r": 24, "t": 78, "b": 54},
+        hoverlabel={
+            "bgcolor": ATLAS_NAVY,
+            "bordercolor": ATLAS_NAVY,
+            "font": {"color": "#FFFFFF", "size": 12},
+        },
+        showlegend=False,
+        xaxis={
+            "title": {"text": "Store City", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "categoryorder": "array",
+            "categoryarray": cities,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+        yaxis={
+            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "tickformat": ",.0f",
+            "ticksuffix": " MAD",
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Revenue by Store City bar chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Store City Revenue Comparison</p>',
+        unsafe_allow_html=True,
+    )
+
+    city_df, error_message = compute_store_city_revenue(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if city_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "revenue by store city. Adjust or reset the filters to view "
+                "city performance."
+            )
+        return city_df
+
+    fig = build_store_city_revenue_figure(city_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return city_df

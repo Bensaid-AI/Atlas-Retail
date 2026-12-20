@@ -166,11 +166,26 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_rev = float(numeric_rev.max()) if numeric_rev.notna().any() else 0.0
+    if max_rev >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_rev >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(
             x=ordered["month_start"],
-            y=ordered["net_revenue"],
+            y=numeric_rev / scale,
             mode="lines+markers",
             name="Net Revenue",
             line={"color": ATLAS_NAVY, "width": 2.2, "shape": "linear"},
@@ -200,7 +215,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                "<b>Monthly Net Revenue Trend (MAD)</b>"
+                f"<b>Monthly Net Revenue Trend ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Aggregated by calendar month • Completed orders only"
                 "</span>"
@@ -217,7 +232,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=420,
-        margin={"l": 20, "r": 24, "t": 72, "b": 64},
+        margin={"l": 44, "r": 24, "t": 72, "b": 48},
         hovermode="closest",
         hoverlabel={
             "bgcolor": ATLAS_NAVY,
@@ -226,7 +241,8 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         },
         showlegend=False,
         xaxis={
-            "title": {"text": "Month", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "type": "date",
             "tickformat": "%b %Y",
             "dtick": tick_dtick,
@@ -237,9 +253,10 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
         yaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 12,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,

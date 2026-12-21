@@ -207,7 +207,7 @@ def test_render_monthly_growth_chart_states_and_reuse() -> None:
         patch.object(charts.st, "markdown"),
         patch.object(charts.st, "container", side_effect=lambda **_kw: nullcontext()),
         patch.object(charts.st, "info") as mock_info,
-        patch.object(charts.st, "plotly_chart") as mock_plot,
+        patch.object(charts, "render_rich_chart") as mock_plot,
     ):
         result = charts.render_monthly_growth_chart(pd.DataFrame())
     assert result.empty
@@ -223,7 +223,7 @@ def test_render_monthly_growth_chart_states_and_reuse() -> None:
         patch.object(charts.st, "markdown"),
         patch.object(charts.st, "container", side_effect=lambda **_kw: nullcontext()),
         patch.object(charts.st, "info") as mock_info,
-        patch.object(charts.st, "plotly_chart") as mock_plot,
+        patch.object(charts, "render_rich_chart") as mock_plot,
     ):
         result = charts.render_monthly_growth_chart(single_df)
     assert len(result) == 1
@@ -242,7 +242,7 @@ def test_render_monthly_growth_chart_states_and_reuse() -> None:
         patch.object(charts, "compute_monthly_revenue_trend") as mock_compute,
         patch.object(charts.st, "markdown"),
         patch.object(charts.st, "container", side_effect=lambda **_kw: nullcontext()),
-        patch.object(charts.st, "plotly_chart") as mock_plot,
+        patch.object(charts, "render_rich_chart") as mock_plot,
     ):
         result = charts.render_monthly_growth_chart(multi_df, trend_df=precomputed)
     mock_compute.assert_not_called()

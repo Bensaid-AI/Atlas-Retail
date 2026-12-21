@@ -586,6 +586,24 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     background-color: var(--geist-surface-subtle) !important;
 }
 
+/* Segmented control active button (purple in both light and dark modes) */
+[data-testid="stSegmentedControl"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
+[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {
+    background-color: #5B50A3 !important;
+    border-color: #5B50A3 !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+[data-testid="stSegmentedControl"] button[aria-checked="true"] *,
+[data-testid="stButtonGroup"] button[aria-checked="true"] *,
+[data-testid="stButtonGroup"] button[aria-pressed="true"] *,
+[data-testid="stButtonGroup"] button[kind="segmented_controlActive"] * {
+    color: #FFFFFF !important;
+}
+
 /* Global input & button Geist radius polish */
 [data-baseweb="select"]>div,
 [data-testid="stDateInput"] input {
@@ -1081,13 +1099,201 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     user-select: none;
 }
 
-/* Rounded corners, subtle border & soft elevation on Plotly hover cards (Geist popover look) */
+/* Monthly Report summary card beside Executive Overview revenue trend */
+.atlas-monthly-card {
+    background-color: var(--geist-surface);
+    border: 1px solid var(--geist-border);
+    border-radius: 14px;
+    padding: 1.35rem 1.45rem;
+    box-shadow: var(--geist-shadow-md);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.atlas-mc-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.atlas-mc-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--geist-text-muted);
+}
+
+.atlas-mc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--geist-text-muted);
+    background-color: var(--geist-surface-subtle);
+    border: 1px solid var(--geist-border);
+    border-radius: 7px;
+    padding: 0.22rem 0.55rem;
+    white-space: nowrap;
+}
+
+.atlas-mc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background-color: #64748B;
+}
+
+.atlas-mc-label {
+    font-size: 0.84rem;
+    color: var(--geist-text-muted);
+    margin-top: 0.35rem;
+    margin-bottom: -0.35rem;
+}
+
+.atlas-mc-value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.atlas-mc-value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #1E2235;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+}
+
+.atlas-mc-currency {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #64748B;
+    background-color: #F1F5F9;
+    border-radius: 6px;
+    padding: 0.16rem 0.48rem;
+}
+
+.atlas-mc-growth-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+}
+
+.atlas-mc-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: 7px;
+    padding: 0.18rem 0.55rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.atlas-mc-pill--up {
+    background-color: #ECFDF3;
+    color: #067647;
+}
+
+.atlas-mc-pill--down {
+    background-color: #FEF2F2;
+    color: #B42318;
+}
+
+.atlas-mc-pill--neutral {
+    background-color: #F1F5F9;
+    color: #64748B;
+}
+
+.atlas-mc-growth-label {
+    font-size: 0.84rem;
+    color: var(--geist-text-muted);
+}
+
+.atlas-mc-divider {
+    height: 1px;
+    background-color: var(--geist-border);
+    margin: 0.2rem 0;
+}
+
+.atlas-mc-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.atlas-mc-metric-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--geist-text-muted);
+}
+
+.atlas-mc-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background-color: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    color: #64748B;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.atlas-mc-metric-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.atlas-mc-metric-val {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #1E2235;
+    font-variant-numeric: tabular-nums;
+}
+
+.atlas-mc-progress {
+    width: 34px;
+    height: 5px;
+    border-radius: 9999px;
+    background-color: #EAE8F4;
+    overflow: hidden;
+    display: inline-block;
+}
+
+.atlas-mc-progress > span {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background-color: #9B59B6;
+}
+
+.atlas-mc-spark {
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* Rounded corners, subtle border & soft elevation on Plotly hover cards (matching Monthly Report card) */
 .js-plotly-plot .hoverlayer .hovertext>path {
     stroke: #FFFFFF;
-    stroke-width: 12px;
+    stroke-width: 16px;
     stroke-linejoin: round;
     paint-order: stroke fill;
-    filter: drop-shadow(0 0 1px rgba(30, 34, 53, 0.18)) drop-shadow(0 6px 16px rgba(30, 34, 53, 0.10));
+    filter: drop-shadow(0 0 1px rgba(30, 34, 53, 0.22)) drop-shadow(0 12px 28px rgba(30, 34, 53, 0.14));
 }
 
 /* Vertical gradient fade on Plotly bars: clear/light at bottom, darker at top */

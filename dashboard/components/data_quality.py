@@ -37,6 +37,7 @@ from dashboard.components.charts import (
     _multi_gradient_colors,
 )
 from dashboard.components.kpi_cards import format_count
+from dashboard.components.rich_chart import render_rich_chart
 from dashboard.utils.database import DEFAULT_WAREHOUSE_DIR, FACT_TABLE, get_database_info
 from retail_bi.analytics.exceptions import DataAccessError
 from retail_bi.load import read_current_manifest
@@ -832,8 +833,59 @@ def render_rejection_reasons_breakdown(
         if reasons_df.empty:
             st.info("No rejection reason breakdown available in the latest quality report.")
         else:
-            fig = build_rejection_reasons_figure(reasons_df)
-            st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+            ordered = reasons_df.sort_values(
+                by=["count", "rejection_reason"],
+                ascending=[False, True],
+            ).reset_index(drop=True)
+            total_rejected = int(ordered["count"].sum())
+            colors = _multi_gradient_colors(
+                len(ordered),
+                (TASKATI_PINK, TASKATI_ORCHID, TASKATI_INDIGO),
+            )
+            items = []
+            for idx, row in ordered.iterrows():
+                reason = str(row["rejection_reason"])
+                cnt = int(row["count"])
+                share = float(row["share_pct"])
+                items.append(
+                    {
+                        "label": reason,
+                        "x": cnt,
+                        "color": colors[idx],
+                        "text": f"{cnt:,} ({share:.1f}%)",
+                        "card": {
+                            "icon": "alert",
+                            "header": reason,
+                            "badge": "Quarantined",
+                            "badgeColor": "#E11D48",
+                            "label": "Rejected Rows",
+                            "value": f"{cnt:,}",
+                            "unit": "rows",
+                            "pill": f"{share:.1f}%",
+                            "pillTone": "down",
+                            "pillLabel": "of Rejections",
+                            "rows": [
+                                {"icon": "alert", "label": "Total Rejected", "value": f"{total_rejected:,}"},
+                                {
+                                    "symbol": "%",
+                                    "label": "Share",
+                                    "value": f"{share:.1f}%",
+                                    "barPct": max(0.0, min(100.0, share)),
+                                    "barColor": colors[idx],
+                                },
+                            ],
+                        },
+                    }
+                )
+            render_rich_chart(
+                {
+                    "type": "hbar",
+                    "title": "Rejection Reasons Breakdown",
+                    "subtitle": "Counts from the latest ETL quality report • Quarantined rows excluded from warehouse",
+                    "items": items,
+                },
+                height=max(290, 100 + 36 * len(ordered)),
+            )
 
     with st.expander("Preview quarantined rejected records (read-only Parquet)"):
         rejected_df, err = load_rejected_records(rejected_parquet_path)

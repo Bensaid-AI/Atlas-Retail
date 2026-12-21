@@ -7,6 +7,7 @@ aggregations and revenue definitions remain exclusively in the analytics layer.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -14,7 +15,9 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
+from dashboard.components.rich_chart import render_rich_chart
 from dashboard.utils.database import DEFAULT_WAREHOUSE_DIR, get_database_path
 from retail_bi.analytics.data_access import load_calendar_months
 from retail_bi.analytics.exceptions import (
@@ -67,6 +70,43 @@ _TASKATI_HOVERLABEL: dict[str, object] = {
         "size": 12,
     },
 }
+
+
+def _currency_scale(max_val: float) -> tuple[float, str, str]:
+    """Return ``(scale, unit_label, unit_short)`` for MAD chart axes."""
+    if max_val >= 1_000_000:
+        return 1_000_000.0, f"Millions {CURRENCY_CODE}", f"M {CURRENCY_CODE}"
+    if max_val >= 1_000:
+        return 1_000.0, f"Thousands {CURRENCY_CODE}", f"K {CURRENCY_CODE}"
+    return 1.0, CURRENCY_CODE, CURRENCY_CODE
+
+
+def _fmt_scaled_bar(val: object, scale: float) -> str:
+    """Format a compact bar label matching the chart's unit scale."""
+    num = pd.to_numeric(val, errors="coerce")
+    if pd.isna(num):
+        return ""
+    scaled = float(num) / scale
+    if scale == 1.0:
+        return f"{scaled:,.0f}"
+    return f"{scaled:,.1f}".rstrip("0").rstrip(".")
+
+
+def _safe_float(val: object) -> float | None:
+    """Return a finite Python float or ``None``."""
+    num = pd.to_numeric(val, errors="coerce")
+    if pd.isna(num):
+        return None
+    f = float(num)
+    return f if np.isfinite(f) else None
+
+
+def _pct_clamped(val: object) -> float | None:
+    """Return a percentage clamped to ``[0, 100]`` for mini progress bars."""
+    f = _safe_float(val)
+    if f is None:
+        return None
+    return max(0.0, min(100.0, f))
 
 
 def _interpolate_hex(start_hex: str, end_hex: str, ratio: float) -> str:
@@ -317,15 +357,16 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             },
             customdata=customdata,
             hovertemplate=(
-                "<span style='font-size:11px;color:#737373;'>%{customdata[0]}</span><br>"
-                "<span style='font-size:15px;color:#171717;'><b>%{customdata[1]}</b></span><br>"
-                "<span style='font-size:8px;color:#E5E5E5;'>────────────────────────</span><br>"
-                "<span style='font-size:11px;color:#666666;'>MoM Growth: </span>"
-                "%{customdata[2]}<br>"
-                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
-                "<span style='font-size:11px;color:#171717;'><b>%{customdata[3]}</b></span><br>"
-                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
-                "<span style='font-size:11px;color:#171717;'><b>%{customdata[4]}</b></span>"
+                "<span style='font-size:11px;color:#64748B;'><b>%{customdata[0]}</b></span>"
+                "<span style='font-size:10px;color:#94A3B8;'>     • Monthly Report</span><br>"
+                "<span style='font-size:10px;color:#64748B;'>Total Revenue</span><br>"
+                "<span style='font-size:17px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:11px;color:#64748B;'>MoM Growth: </span>%{customdata[2]}<br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────────</span><br>"
+                "<span style='font-size:11px;color:#64748B;'>Orders:  </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#64748B;'>Gross Margin:  </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
                 "<extra></extra>"
             ),
             connectgaps=False,
@@ -418,14 +459,371 @@ def render_revenue_trend_chart(
             )
         return trend_df
 
-    fig = build_revenue_trend_figure(trend_df)
-    with st.container(border=True, key="atlas_card_revenue_trend"):
-        st.plotly_chart(
-            fig,
-            width="stretch",
-            theme=None,
-            config=_PLOTLY_CONFIG,
+    ordered_trend = trend_df.sort_values("month_start", ascending=True).reset_index(drop=True)
+    numeric_rev = pd.to_numeric(ordered_trend["net_revenue"], errors="coerce")
+    max_rev = float(numeric_rev.max()) if numeric_rev.notna().any() else 0.0
+    if max_rev >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+    elif max_rev >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+
+    points: list[dict[str, object]] = []
+    for _, row in ordered_trend.iterrows():
+        rev_val = pd.to_numeric(row.get("net_revenue"), errors="coerce")
+        growth_val = pd.to_numeric(row.get("monthly_growth_pct"), errors="coerce")
+        orders_val = pd.to_numeric(row.get("order_count"), errors="coerce")
+        margin_val = pd.to_numeric(row.get("gross_margin_pct"), errors="coerce")
+        dt = pd.to_datetime(row["month_start"])
+        points.append(
+            {
+                "label": dt.strftime("%b %Y"),
+                "y": None if pd.isna(rev_val) else float(rev_val) / scale,
+                "rev_text": "N/A" if pd.isna(rev_val) else f"{float(rev_val):,.2f}",
+                "growth": None if pd.isna(growth_val) else float(growth_val),
+                "orders": "N/A" if pd.isna(orders_val) else f"{int(orders_val):,}",
+                "margin": "N/A" if pd.isna(margin_val) else f"{float(margin_val):.2f}%",
+                "margin_pct": 0.0 if pd.isna(margin_val) else max(0.0, min(100.0, float(margin_val))),
+            }
         )
+
+    is_dark = st.session_state.get("atlas_theme_mode", "light") == "dark"
+    palette = (
+        {
+            "bg": "#141418",
+            "title": "#D7D1FA",
+            "subtitle": "#A1A1B2",
+            "grid": "#24242E",
+            "tick": "#A1A1B2",
+            "spike": "#4C4C60",
+            "card_bg": "#1A1A22",
+            "card_border": "#323242",
+            "card_shadow": "0 16px 36px rgba(0,0,0,0.55)",
+            "text_main": "#F4F4F6",
+            "text_muted": "#A1A1B2",
+            "chip_bg": "#242430",
+            "chip_border": "#343444",
+            "chip_text": "#D4D4DC",
+            "up_bg": "rgba(6,118,71,0.22)",
+            "up_text": "#4ADE80",
+            "down_bg": "rgba(180,35,24,0.24)",
+            "down_text": "#F87171",
+            "track": "#2C2840",
+            "divider": "#2A2A35",
+        }
+        if is_dark
+        else {
+            "bg": "#FFFFFF",
+            "title": "#5B50A3",
+            "subtitle": "#666666",
+            "grid": "#F0F2F8",
+            "tick": "#8A90A2",
+            "spike": "#CBD0E1",
+            "card_bg": "#FFFFFF",
+            "card_border": "#E8EBF2",
+            "card_shadow": "0 14px 34px rgba(30,34,53,0.14)",
+            "text_main": "#1E2235",
+            "text_muted": "#64748B",
+            "chip_bg": "#F1F5F9",
+            "chip_border": "#E2E8F0",
+            "chip_text": "#64748B",
+            "up_bg": "#ECFDF3",
+            "up_text": "#067647",
+            "down_bg": "#FEF2F2",
+            "down_text": "#B42318",
+            "track": "#EAE8F4",
+            "divider": "#ECEFF5",
+        }
+    )
+
+    payload_json = json.dumps({"points": points, "unit": unit_label, "currency": CURRENCY_CODE, "palette": palette})
+    html_doc = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    width: 100%; height: 100%; overflow: hidden;
+    background: {palette["bg"]};
+    font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }}
+  #wrap {{
+    position: relative; width: 100%; height: 420px;
+    background: {palette["bg"]};
+    padding: 16px 20px 10px 20px;
+    user-select: none;
+  }}
+  #title {{
+    font-size: 17px; font-weight: 700; color: {palette["title"]};
+    line-height: 1.25; margin-bottom: 2px;
+  }}
+  #subtitle {{
+    font-size: 12px; color: {palette["subtitle"]}; margin-bottom: 6px;
+  }}
+  #chart {{ width: 100%; height: 348px; display: block; }}
+  #tooltip {{
+    position: absolute; top: 0; left: 0; width: 228px;
+    background: {palette["card_bg"]};
+    border: 1px solid {palette["card_border"]};
+    border-radius: 11px;
+    padding: 11px 13px;
+    box-shadow: {palette["card_shadow"]};
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.14s ease, transform 0.14s ease;
+    z-index: 20;
+  }}
+  #tooltip.show {{ opacity: 1; transform: translateY(0); }}
+  .tt-top {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }}
+  .tt-date {{ display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; color: {palette["text_muted"]}; }}
+  .tt-badge {{
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9.5px; font-weight: 500; color: {palette["chip_text"]};
+    background: {palette["chip_bg"]}; border: 1px solid {palette["chip_border"]};
+    border-radius: 6px; padding: 2px 6px;
+  }}
+  .tt-dot {{ width: 5px; height: 5px; border-radius: 999px; background: {palette["text_muted"]}; }}
+  .tt-label {{ font-size: 10.5px; color: {palette["text_muted"]}; margin-bottom: 1px; }}
+  .tt-val-row {{ display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; flex-wrap: nowrap; }}
+  .tt-val {{ font-size: 18px; font-weight: 700; letter-spacing: -0.025em; color: {palette["text_main"]}; font-variant-numeric: tabular-nums; line-height: 1.1; }}
+  .tt-cur {{
+    font-size: 9.5px; font-weight: 600; color: {palette["chip_text"]};
+    background: {palette["chip_bg"]}; border-radius: 5px; padding: 1px 5px;
+  }}
+  .tt-growth-row {{ display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }}
+  .tt-pill {{ font-size: 10.5px; font-weight: 600; border-radius: 6px; padding: 2px 6px; font-variant-numeric: tabular-nums; }}
+  .tt-growth-lbl {{ font-size: 10.5px; color: {palette["text_muted"]}; }}
+  .tt-div {{ height: 1px; background: {palette["divider"]}; margin-bottom: 8px; }}
+  .tt-row {{ display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }}
+  .tt-row:last-child {{ margin-bottom: 0; }}
+  .tt-left {{ display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: {palette["text_muted"]}; }}
+  .tt-ico {{
+    width: 19px; height: 19px; border-radius: 5px;
+    background: {palette["chip_bg"]}; border: 1px solid {palette["chip_border"]};
+    color: {palette["chip_text"]}; font-size: 10px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }}
+  .tt-right {{ display: inline-flex; align-items: center; gap: 6px; }}
+  .tt-num {{ font-size: 11.5px; font-weight: 700; color: {palette["text_main"]}; font-variant-numeric: tabular-nums; }}
+  .tt-prog {{ width: 24px; height: 4px; border-radius: 999px; background: {palette["track"]}; overflow: hidden; display: inline-block; }}
+  .tt-prog > span {{ display: block; height: 100%; border-radius: 999px; background: #9B59B6; }}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="title">Monthly Net Revenue Trend ({unit_label})</div>
+  <div id="subtitle">Aggregated by calendar month • Completed orders only</div>
+  <svg id="chart"></svg>
+  <div id="tooltip">
+    <div class="tt-top">
+      <span class="tt-date">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span id="tt-month"></span>
+      </span>
+      <span class="tt-badge"><span class="tt-dot"></span>Monthly Report</span>
+    </div>
+    <div class="tt-label">Total Revenue</div>
+    <div class="tt-val-row">
+      <span class="tt-val" id="tt-rev"></span>
+      <span class="tt-cur">{CURRENCY_CODE}</span>
+    </div>
+    <div class="tt-growth-row">
+      <span class="tt-pill" id="tt-growth"></span>
+      <span class="tt-growth-lbl">MoM Growth</span>
+    </div>
+    <div class="tt-div"></div>
+    <div class="tt-row">
+      <span class="tt-left">
+        <span class="tt-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg></span>
+        Orders
+      </span>
+      <span class="tt-num" id="tt-orders"></span>
+    </div>
+    <div class="tt-row">
+      <span class="tt-left"><span class="tt-ico">%</span>Gross Margin</span>
+      <span class="tt-right">
+        <span class="tt-num" id="tt-margin"></span>
+        <span class="tt-prog"><span id="tt-bar"></span></span>
+        <svg width="32" height="14" viewBox="0 0 42 18" fill="none">
+          <defs><linearGradient id="spFill" x1="0" y1="0" x2="0" y2="18" gradientUnits="userSpaceOnUse"><stop stop-color="#9B59B6" stop-opacity="0.35"/><stop offset="1" stop-color="#9B59B6" stop-opacity="0"/></linearGradient></defs>
+          <path d="M1 16 L9 11 L17 13 L27 5 L35 9 L41 2 L41 18 L1 18 Z" fill="url(#spFill)"/>
+          <path d="M1 16 L9 11 L17 13 L27 5 L35 9 L41 2" stroke="#9B59B6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+  </div>
+</div>
+<script>
+const DATA = {payload_json};
+const pts = DATA.points;
+const pal = DATA.palette;
+const wrap = document.getElementById("wrap");
+const svg = document.getElementById("chart");
+const tt = document.getElementById("tooltip");
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs) {{
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {{}})) node.setAttribute(k, v);
+  return node;
+}}
+
+let activeIdx = -1;
+function draw() {{
+  const W = Math.max(320, svg.clientWidth || wrap.clientWidth - 40);
+  const H = 348;
+  svg.setAttribute("viewBox", `0 0 ${{W}} ${{H}}`);
+  svg.innerHTML = "";
+  const pad = {{ l: 50, r: 18, t: 16, b: 48 }};
+  const cw = W - pad.l - pad.r;
+  const ch = H - pad.t - pad.b;
+
+  const validYs = pts.map(p => p.y).filter(v => v !== null && isFinite(v));
+  const maxY = validYs.length ? Math.max(...validYs, 0) : 1;
+  const niceMax = maxY <= 0 ? 1 : maxY * 1.12;
+  const ticks = 5;
+
+  const defs = el("defs");
+  const grad = el("linearGradient", {{ id: "areaGrad", x1: "0", y1: "0", x2: "0", y2: "1" }});
+  [[0, "#5B50A3", 0.56], [0.4, "#9B59B6", 0.28], [0.8, "#9B59B6", 0.05], [1, "#9B59B6", 0]].forEach(([o, c, a]) => {{
+    grad.appendChild(el("stop", {{ offset: o, "stop-color": c, "stop-opacity": a }}));
+  }});
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  // Horizontal grid + Y ticks
+  for (let i = 0; i <= ticks; i++) {{
+    const val = (niceMax / ticks) * i;
+    const y = pad.t + ch - (i / ticks) * ch;
+    svg.appendChild(el("line", {{ x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: pal.grid, "stroke-width": 1 }}));
+    const lbl = el("text", {{ x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: pal.tick, "font-size": 11 }});
+    lbl.textContent = val >= 10 ? val.toFixed(0) : val.toFixed(1).replace(/\\.0$/, "");
+    svg.appendChild(lbl);
+  }}
+
+  const xAt = i => pts.length <= 1 ? pad.l + cw / 2 : pad.l + (i / (pts.length - 1)) * cw;
+  const yAt = v => pad.t + ch - (v / niceMax) * ch;
+
+  // Build segments (preserve gaps for missing months)
+  let segs = [], cur = [];
+  pts.forEach((p, i) => {{
+    if (p.y === null || !isFinite(p.y)) {{ if (cur.length) {{ segs.push(cur); cur = []; }} }}
+    else cur.push([xAt(i), yAt(p.y), i]);
+  }});
+  if (cur.length) segs.push(cur);
+
+  segs.forEach(s => {{
+    const lineD = s.map((pt, idx) => `${{idx ? "L" : "M"}} ${{pt[0].toFixed(2)}} ${{pt[1].toFixed(2)}}`).join(" ");
+    const areaD = `${{lineD}} L ${{s[s.length-1][0].toFixed(2)}} ${{(pad.t + ch).toFixed(2)}} L ${{s[0][0].toFixed(2)}} ${{(pad.t + ch).toFixed(2)}} Z`;
+    svg.appendChild(el("path", {{ d: areaD, fill: "url(#areaGrad)" }}));
+    svg.appendChild(el("path", {{ d: lineD, fill: "none", stroke: "#9B59B6", "stroke-width": 2.3, "stroke-linejoin": "round" }}));
+  }});
+
+  // X axis labels
+  const step = pts.length > 14 ? Math.ceil(pts.length / 12) : 1;
+  const angle = pts.length > 10 ? -32 : 0;
+  pts.forEach((p, i) => {{
+    if (i % step !== 0 && i !== pts.length - 1) return;
+    const x = xAt(i), y = pad.t + ch + 18;
+    const lbl = el("text", {{ x, y, "text-anchor": angle ? "end" : "middle", fill: pal.tick, "font-size": 10.5 }});
+    if (angle) lbl.setAttribute("transform", `rotate(${{angle}} ${{x}} ${{y}})`);
+    lbl.textContent = p.label;
+    svg.appendChild(lbl);
+  }});
+
+  // Hover spike + active dot
+  const spike = el("line", {{ x1: 0, y1: pad.t, x2: 0, y2: pad.t + ch, stroke: pal.spike, "stroke-width": 1.2, "stroke-dasharray": "4 4", opacity: 0 }});
+  svg.appendChild(spike);
+  const ring = el("circle", {{ r: 9, fill: "#9B59B6", "fill-opacity": 0.2, opacity: 0 }});
+  svg.appendChild(ring);
+  const dots = [];
+  pts.forEach((p, i) => {{
+    if (p.y === null || !isFinite(p.y)) {{ dots.push(null); return; }}
+    const c = el("circle", {{ cx: xAt(i), cy: yAt(p.y), r: 4.5, fill: "#9B59B6", stroke: pal.bg, "stroke-width": 1.6 }});
+    svg.appendChild(c);
+    dots.push(c);
+  }});
+
+  const hit = el("rect", {{ x: pad.l, y: pad.t, width: cw, height: ch, fill: "transparent", cursor: "crosshair" }});
+  svg.appendChild(hit);
+
+  function showAt(i) {{
+    const p = pts[i];
+    if (!p || p.y === null) {{ hide(); return; }}
+    if (activeIdx !== -1 && dots[activeIdx]) dots[activeIdx].setAttribute("r", 4.5);
+    activeIdx = i;
+    const cx = xAt(i), cy = yAt(p.y);
+    if (dots[i]) dots[i].setAttribute("r", 6.5);
+    spike.setAttribute("x1", cx); spike.setAttribute("x2", cx); spike.setAttribute("opacity", 1);
+    ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("opacity", 1);
+
+    document.getElementById("tt-month").textContent = p.label;
+    document.getElementById("tt-rev").textContent = p.rev_text;
+    document.getElementById("tt-orders").textContent = p.orders;
+    document.getElementById("tt-margin").textContent = p.margin;
+    document.getElementById("tt-bar").style.width = `${{p.margin_pct.toFixed(1)}}%`;
+    const gEl = document.getElementById("tt-growth");
+    if (p.growth === null) {{
+      gEl.textContent = "N/A";
+      gEl.style.background = pal.chip_bg; gEl.style.color = pal.chip_text;
+    }} else if (p.growth >= 0) {{
+      gEl.textContent = `↗ +${{p.growth.toFixed(2)}}%`;
+      gEl.style.background = pal.up_bg; gEl.style.color = pal.up_text;
+    }} else {{
+      gEl.textContent = `↘ ${{p.growth.toFixed(2)}}%`;
+      gEl.style.background = pal.down_bg; gEl.style.color = pal.down_text;
+    }}
+
+    // Position card smoothly beside hovered point (flip left if near right edge)
+    const wrapW = wrap.clientWidth;
+    const cardW = 228, cardH = tt.offsetHeight || 170;
+    const svgTop = svg.offsetTop;
+    let left = cx + 38;
+    if (left + cardW > wrapW - 14) left = cx - cardW - 6;
+    left = Math.max(12, Math.min(wrapW - cardW - 12, left));
+    let top = svgTop + cy - cardH / 2;
+    top = Math.max(12, Math.min(420 - cardH - 12, top));
+    tt.style.left = `${{left}}px`;
+    tt.style.top = `${{top}}px`;
+    tt.classList.add("show");
+  }}
+
+  function hide() {{
+    if (activeIdx !== -1 && dots[activeIdx]) dots[activeIdx].setAttribute("r", 4.5);
+    activeIdx = -1;
+    spike.setAttribute("opacity", 0);
+    ring.setAttribute("opacity", 0);
+    tt.classList.remove("show");
+  }}
+
+  hit.addEventListener("mousemove", (e) => {{
+    const rect = svg.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let best = -1, bestD = Infinity;
+    pts.forEach((p, i) => {{
+      if (p.y === null) return;
+      const d = Math.abs(xAt(i) - mx);
+      if (d < bestD) {{ bestD = d; best = i; }}
+    }});
+    if (best !== -1) showAt(best);
+  }});
+  hit.addEventListener("mouseleave", hide);
+}}
+
+draw();
+new ResizeObserver(draw).observe(wrap);
+</script>
+</body>
+</html>"""
+
+    with st.container(border=True, key="atlas_card_revenue_trend"):
+        components.html(html_doc, height=424, scrolling=False)
 
     return trend_df
 
@@ -589,13 +987,14 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
                 zero_customdata.append(row_cd)
 
     hovertemplate = (
-        "<span style='font-size:11px;color:#737373;'>%{customdata[0]}</span><br>"
-        "<span style='font-size:15px;color:#171717;'>%{customdata[1]}</span><br>"
-        "<span style='font-size:8px;color:#E5E5E5;'>────────────────────────</span><br>"
-        "<span style='font-size:11px;color:#666666;'>Current Revenue: </span>"
-        "<span style='font-size:11px;color:#171717;'><b>%{customdata[2]}</b></span><br>"
-        "<span style='font-size:11px;color:#666666;'>Previous Revenue: </span>"
-        "<span style='font-size:11px;color:#171717;'><b>%{customdata[3]}</b></span>"
+        f"<span style='font-size:11px;color:#64748B;'><b>%{{customdata[0]}}</b></span>"
+        "<span style='font-size:10px;color:#94A3B8;'>   • MoM Growth</span><br>"
+        f"<span style='font-size:16px;color:{TASKATI_INDIGO};'><b>%{{customdata[1]}}</b></span><br>"
+        "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+        "<span style='font-size:11px;color:#64748B;'>Current Revenue: </span>"
+        "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+        "<span style='font-size:11px;color:#64748B;'>Previous Revenue: </span>"
+        "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span>"
         "%{customdata[4]}"
         "<extra></extra>"
     )
@@ -759,14 +1158,98 @@ def render_monthly_growth_chart(
             )
         return series_df
 
-    fig = build_monthly_growth_figure(series_df)
-    with st.container(border=True, key="atlas_card_monthly_growth"):
-        st.plotly_chart(
-            fig,
-            width="stretch",
-            theme=None,
-            config=_PLOTLY_CONFIG,
+    ordered = series_df.sort_values("month_start", ascending=True).reset_index(drop=True)
+    raw_growth = (
+        pd.to_numeric(ordered["monthly_growth_pct"], errors="coerce")
+        if "monthly_growth_pct" in ordered.columns
+        else pd.Series([np.nan] * len(ordered), dtype="float64")
+    )
+    clean_growth = raw_growth.where(np.isfinite(raw_growth), np.nan)
+    pos_vals = clean_growth[clean_growth > 0]
+    neg_vals = clean_growth[clean_growth < 0].abs()
+    max_pos = float(pos_vals.max()) if not pos_vals.empty else 0.0
+    max_neg = float(neg_vals.max()) if not neg_vals.empty else 0.0
+
+    month_periods = pd.to_datetime(ordered["month_start"]).dt.to_period("M")
+    status_by_period = (
+        dict(zip(month_periods, ordered["month_status"].tolist(), strict=True))
+        if "month_status" in ordered.columns
+        else {}
+    )
+
+    items: list[dict[str, object]] = []
+    for idx in range(len(ordered)):
+        row = ordered.iloc[idx]
+        m_dt = pd.to_datetime(row["month_start"])
+        m_label = m_dt.strftime("%b %Y")
+        g_val = _safe_float(clean_growth.iloc[idx])
+        curr_rev = row.get("net_revenue") if "net_revenue" in ordered.columns else None
+        prev_rev = row.get("previous_net_revenue") if "previous_net_revenue" in ordered.columns else None
+        curr_status = str(row["month_status"]) if "month_status" in ordered.columns and pd.notna(row.get("month_status")) else None
+        prev_status = status_by_period.get(month_periods.iloc[idx] - 1)
+        if g_val is None:
+            reason = _unavailable_growth_reason(
+                idx,
+                curr_rev=curr_rev,
+                prev_rev=prev_rev,
+                curr_status=curr_status,
+                prev_status=prev_status,
+                raw_growth=raw_growth.iloc[idx],
+            )
+            bar_color = "#CBD0E1"
+            stroke_color = "#A3A3A3"
+            pill, pill_tone, val_text = "N/A", "neutral", "N/A"
+        else:
+            reason = ""
+            if g_val > 0:
+                intensity = float(np.log1p(g_val) / np.log1p(max_pos)) if max_pos > 0 else 1.0
+                bar_color = _interpolate_hex("#f3f1ff", "#a29bfe", intensity)
+                stroke_color = "#a29bfe"
+                pill, pill_tone = "↗ Positive MoM", "up"
+            elif g_val < 0:
+                intensity = float(np.log1p(abs(g_val)) / np.log1p(max_neg)) if max_neg > 0 else 1.0
+                bar_color = _interpolate_hex("#d0c9ff", "#6c5ce7", intensity)
+                stroke_color = "#6c5ce7"
+                pill, pill_tone = "↘ Negative MoM", "down"
+            else:
+                bar_color = "#a29bfe"
+                stroke_color = "#a29bfe"
+                pill, pill_tone = "→ Flat", "neutral"
+            val_text = f"{g_val:+.2f}%"
+
+        items.append(
+            {
+                "label": m_label,
+                "y": g_val,
+                "color": bar_color,
+                "stroke": stroke_color,
+                "card": {
+                    "icon": "calendar",
+                    "header": m_label,
+                    "badge": "MoM Growth",
+                    "badgeColor": stroke_color,
+                    "label": "Month-over-Month Change",
+                    "value": val_text,
+                    "unit": "",
+                    "pill": pill,
+                    "pillTone": pill_tone,
+                    "rows": [
+                        {"icon": "wallet", "label": "Current", "value": _format_optional_mad(curr_rev)},
+                        {"icon": "trend", "label": "Previous", "value": _format_optional_mad(prev_rev)},
+                    ],
+                    "note": reason,
+                },
+            }
         )
+
+    spec = {
+        "type": "vbar_diverging",
+        "title": "Monthly Revenue Growth (%)",
+        "subtitle": "Month-over-month net revenue change • Light violet: positive • Deep violet: negative • Hollow dot: N/A",
+        "items": items,
+    }
+    with st.container(border=True, key="atlas_card_monthly_growth"):
+        render_rich_chart(spec, height=380)
 
     return series_df
 
@@ -1041,9 +1524,112 @@ def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return category_df
 
-    fig = build_category_revenue_figure(category_df)
+    ordered = category_df.sort_values(
+        by=["net_revenue", "category"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    has_profit = "gross_profit" in ordered.columns
+    num_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    num_gp = pd.to_numeric(ordered["gross_profit"], errors="coerce") if has_profit else pd.Series(dtype="float64")
+    max_val = max(
+        float(num_rev.abs().max()) if num_rev.notna().any() else 0.0,
+        float(num_gp.abs().max()) if has_profit and num_gp.notna().any() else 0.0,
+    )
+    scale, unit_label, _ = _currency_scale(max_val)
+
+    categories = ordered["category"].astype(str).tolist()
+    rev_cards = []
+    gp_cards = []
+    for _, row in ordered.iterrows():
+        cat = str(row["category"])
+        share_pct = _safe_float(row.get("revenue_share_pct"))
+        margin_pct = _safe_float(row.get("gross_margin_pct"))
+        orders_txt = _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"
+        qty_txt = _format_optional_count(row.get("quantity")) if "quantity" in ordered.columns else "N/A"
+        common_rows = [
+            {"icon": "cart", "label": "Orders", "value": orders_txt},
+            {"icon": "box", "label": "Units Sold", "value": qty_txt},
+            {
+                "symbol": "%",
+                "label": "Gross Margin",
+                "value": _format_optional_pct(margin_pct),
+                "barPct": _pct_clamped(margin_pct),
+                "barColor": "#9B59B6",
+                "spark": True,
+            },
+        ]
+        rev_cards.append(
+            {
+                "icon": "tag",
+                "header": cat,
+                "badge": "Net Revenue",
+                "badgeColor": TASKATI_INDIGO,
+                "label": "Category Net Revenue",
+                "value": "N/A" if pd.isna(row.get("net_revenue")) else f"{float(row['net_revenue']):,.2f}",
+                "unit": CURRENCY_CODE,
+                "pill": f"{share_pct:.2f}%" if share_pct is not None else "N/A",
+                "pillTone": "accent",
+                "pillLabel": "Revenue Share",
+                "rows": common_rows,
+            }
+        )
+        if has_profit:
+            gp_cards.append(
+                {
+                    "icon": "tag",
+                    "header": cat,
+                    "badge": "Gross Profit",
+                    "badgeColor": TASKATI_PINK,
+                    "label": "Category Gross Profit",
+                    "value": "N/A" if pd.isna(row.get("gross_profit")) else f"{float(row['gross_profit']):,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{margin_pct:.2f}%" if margin_pct is not None else "N/A",
+                    "pillTone": "up",
+                    "pillLabel": "Gross Margin",
+                    "rows": [
+                        {"icon": "wallet", "label": "Net Revenue", "value": _format_optional_mad(row.get("net_revenue"))},
+                        {"icon": "cart", "label": "Orders", "value": orders_txt},
+                        {
+                            "symbol": "%",
+                            "label": "Rev. Share",
+                            "value": _format_optional_pct(share_pct),
+                            "barPct": _pct_clamped(share_pct),
+                            "barColor": TASKATI_PINK,
+                        },
+                    ],
+                }
+            )
+
+    series = [
+        {
+            "name": "Net Revenue",
+            "color": TASKATI_INDIGO,
+            "values": [_safe_float(v / scale) if pd.notna(v) else None for v in num_rev],
+            "texts": [_fmt_scaled_bar(v, scale) for v in num_rev],
+            "cards": rev_cards,
+        }
+    ]
+    if has_profit:
+        series.append(
+            {
+                "name": "Gross Profit",
+                "color": TASKATI_PINK,
+                "values": [_safe_float(v / scale) if pd.notna(v) else None for v in num_gp],
+                "texts": [_fmt_scaled_bar(v, scale) for v in num_gp],
+                "cards": gp_cards,
+            }
+        )
+
+    spec = {
+        "type": "vbar_grouped",
+        "title": f"Revenue and Gross Profit by Category ({unit_label})" if has_profit else f"Revenue by Product Category ({unit_label})",
+        "subtitle": "Sorted by net revenue • Completed orders only",
+        "categories": categories,
+        "series": series,
+    }
     with st.container(border=True, key="atlas_card_category"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=400)
 
     return category_df
 
@@ -1164,11 +1750,15 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b> (%{customdata[3]})<br>"
-                "Category: %{customdata[1]}<br>"
-                "Net Revenue: <b>%{customdata[2]}</b><br>"
-                "Gross Margin: %{customdata[4]}<br>"
-                "Units Sold: %{customdata[5]}"
+                f"<span style='font-size:14px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:10px;color:#737373;'>%{customdata[3]} • %{customdata[1]}</span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#64748B;'>Net Revenue: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#64748B;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span><br>"
+                "<span style='font-size:11px;color:#64748B;'>Units Sold: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span>"
                 "<extra></extra>"
             ),
         )
@@ -1238,9 +1828,65 @@ def render_top_products_chart(
             )
         return top_products_df
 
-    fig = build_top_products_figure(top_products_df)
+    ordered = top_products_df.sort_values(
+        by=["net_revenue", "product_id"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    num_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(num_rev.abs().max()) if num_rev.notna().any() else 0.0
+    scale, unit_label, _ = _currency_scale(max_val)
+    colors = _multi_gradient_colors(len(ordered), (TASKATI_INDIGO, TASKATI_PERIWINKLE, TASKATI_ORCHID))
+
+    items = []
+    for idx, row in ordered.iterrows():
+        name = str(row["product_name"])
+        rank_txt = f"#{int(row['rank'])}" if "rank" in ordered.columns else f"#{idx + 1}"
+        cat_txt = str(row["category"]) if "category" in ordered.columns else "Product"
+        margin_pct = _safe_float(row.get("gross_margin_pct")) if "gross_margin_pct" in ordered.columns else None
+        qty_txt = _format_optional_count(row.get("quantity")) if "quantity" in ordered.columns else "N/A"
+        rev_val = _safe_float(row.get("net_revenue"))
+        items.append(
+            {
+                "label": name,
+                "x": None if rev_val is None else rev_val / scale,
+                "color": colors[idx],
+                "text": _fmt_scaled_bar(rev_val, scale),
+                "card": {
+                    "icon": "box",
+                    "header": name,
+                    "badge": f"{rank_txt} • {cat_txt}",
+                    "badgeColor": colors[idx],
+                    "label": "Net Revenue",
+                    "value": "N/A" if rev_val is None else f"{rev_val:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{margin_pct:.2f}%" if margin_pct is not None else "N/A",
+                    "pillTone": "up" if (margin_pct or 0) >= 15 else "warn",
+                    "pillLabel": "Gross Margin",
+                    "rows": [
+                        {"icon": "box", "label": "Units Sold", "value": qty_txt},
+                        {
+                            "symbol": "%",
+                            "label": "Margin",
+                            "value": _format_optional_pct(margin_pct),
+                            "barPct": _pct_clamped(margin_pct),
+                            "barColor": "#9B59B6",
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    chart_height = max(360, 108 + 34 * len(ordered))
+    spec = {
+        "type": "hbar",
+        "title": f"Top {len(ordered)} Products by Revenue ({unit_label})",
+        "subtitle": "Ranked highest to lowest net revenue • Completed orders only",
+        "items": items,
+    }
     with st.container(border=True, key="atlas_card_top_products"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=chart_height)
 
     return top_products_df
 
@@ -1728,12 +2374,90 @@ def render_store_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             st.info("No sales data available for the selected region and active filters.")
             return store_df
 
-        fig = build_store_revenue_figure(
-            store_df,
-            selected_region=selected_region,
-            metric=metric_param,
+        is_profit = metric_param == "profit" and "gross_profit" in store_df.columns
+        val_col = "gross_profit" if is_profit else "net_revenue"
+        metric_lbl = "Gross Profit" if is_profit else "Net Revenue"
+        is_reg = "region" in store_df.columns and "store_name" not in store_df.columns
+        label_col = "region" if is_reg else "store_name"
+        tie_col = "region" if is_reg else "store_id"
+
+        ordered_s = store_df.sort_values(
+            by=[val_col, tie_col],
+            ascending=[False, True],
+            na_position="last",
+        ).reset_index(drop=True)
+        num_s = pd.to_numeric(ordered_s[val_col], errors="coerce")
+        max_s = float(num_s.abs().max()) if num_s.notna().any() else 0.0
+        scale_s, unit_s, _ = _currency_scale(max_s)
+        has_margin = "gross_margin_pct" in ordered_s.columns
+
+        items_s = []
+        for idx, row in ordered_s.iterrows():
+            lbl = str(row[label_col])
+            city_key = str(row["region"]).strip().casefold() if "region" in ordered_s.columns else str(row.get("store_city", lbl)).strip().casefold()
+            color = _REGION_COLOR_MAP.get(city_key, TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+            val = _safe_float(row.get(val_col))
+            margin_v = _safe_float(row.get("gross_margin_pct")) if has_margin else None
+            share_v = _safe_float(row.get("revenue_share_pct")) if "revenue_share_pct" in ordered_s.columns else None
+            other_lbl = "Net Revenue" if is_profit else "Gross Profit"
+            other_val = _format_optional_mad(row.get("net_revenue" if is_profit else "gross_profit"))
+            extra_lbl = "Active Stores" if is_reg else "City"
+            extra_val = _format_optional_count(row.get("store_count")) if is_reg else str(row.get("store_city", "N/A"))
+            items_s.append(
+                {
+                    "label": lbl,
+                    "x": None,
+                    "y": None if val is None else val / scale_s,
+                    "line_y": margin_v,
+                    "line_text": f"{margin_v:.2f}%" if margin_v is not None else "",
+                    "color": color,
+                    "text": _fmt_scaled_bar(val, scale_s),
+                    "card": {
+                        "icon": "store",
+                        "header": lbl,
+                        "badge": "Region" if is_reg else "Store",
+                        "badgeColor": color,
+                        "label": metric_lbl,
+                        "value": "N/A" if val is None else f"{val:,.2f}",
+                        "unit": CURRENCY_CODE,
+                        "pill": f"{share_v:.2f}%" if share_v is not None else "N/A",
+                        "pillTone": "accent",
+                        "pillLabel": "Revenue Share" if is_reg else "Region Share",
+                        "rows": [
+                            {"icon": "wallet", "label": other_lbl, "value": other_val},
+                            {"icon": "pin" if not is_reg else "store", "label": extra_lbl, "value": extra_val},
+                            {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered_s.columns else "N/A"},
+                            {
+                                "symbol": "%",
+                                "label": "Gross Margin",
+                                "value": _format_optional_pct(margin_v),
+                                "barPct": _pct_clamped(margin_v),
+                                "barColor": "#E11D48",
+                                "spark": True,
+                            },
+                        ],
+                    },
+                }
+            )
+
+        legend_s = [{"label": metric_lbl, "color": TASKATI_INDIGO, "kind": "bar"}]
+        if has_margin:
+            legend_s.append({"label": "Gross Margin (%)", "color": "#E11D48", "kind": "line"})
+
+        title_s = (
+            f"{metric_lbl} & Gross Margin by Region ({unit_s})"
+            if is_reg
+            else f"{selected_region} Stores — {metric_lbl} ({unit_s})"
         )
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        spec_s = {
+            "type": "vbar",
+            "title": title_s,
+            "subtitle": "Distinct color per region • Red line: gross margin (%) • Completed orders only",
+            "legend": legend_s,
+            "items": items_s,
+            "line": {"color": "#E11D48"} if has_margin else None,
+        }
+        render_rich_chart(spec_s, height=400)
 
     is_region_level = "region" in store_df.columns and "store_name" not in store_df.columns
     id_col = "region" if is_region_level else "store_id"
@@ -2183,9 +2907,73 @@ def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return city_df
 
-    fig = build_store_city_revenue_figure(city_df)
+    ordered = city_df.sort_values(
+        by=["net_revenue", "store_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    num_c = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_c = float(num_c.abs().max()) if num_c.notna().any() else 0.0
+    scale_c, unit_c, _ = _currency_scale(max_c)
+    has_margin = "gross_margin_pct" in ordered.columns
+
+    items = []
+    for idx, row in ordered.iterrows():
+        city = str(row["store_city"])
+        color = _REGION_COLOR_MAP.get(city.strip().casefold(), TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+        val = _safe_float(row.get("net_revenue"))
+        margin_v = _safe_float(row.get("gross_margin_pct")) if has_margin else None
+        share_v = _safe_float(row.get("revenue_share_pct")) if "revenue_share_pct" in ordered.columns else None
+        items.append(
+            {
+                "label": city,
+                "y": None if val is None else val / scale_c,
+                "line_y": margin_v,
+                "line_text": f"{margin_v:.2f}%" if margin_v is not None else "",
+                "color": color,
+                "text": _fmt_scaled_bar(val, scale_c),
+                "card": {
+                    "icon": "pin",
+                    "header": city,
+                    "badge": "Store City",
+                    "badgeColor": color,
+                    "label": "Net Revenue",
+                    "value": "N/A" if val is None else f"{val:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{share_v:.2f}%" if share_v is not None else "N/A",
+                    "pillTone": "accent",
+                    "pillLabel": "Revenue Share",
+                    "rows": [
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(row.get("gross_profit")) if "gross_profit" in ordered.columns else "N/A"},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"},
+                        {"icon": "store", "label": "Active Stores", "value": _format_optional_count(row.get("store_count")) if "store_count" in ordered.columns else "N/A"},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": _format_optional_pct(margin_v),
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": "#E11D48",
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    legend = [{"label": "Net Revenue", "color": TASKATI_INDIGO, "kind": "bar"}]
+    if has_margin:
+        legend.append({"label": "Gross Margin (%)", "color": "#E11D48", "kind": "line"})
+
+    spec = {
+        "type": "vbar",
+        "title": f"Revenue and Gross Margin by Store City ({unit_c})" if has_margin else f"Revenue by Store City ({unit_c})",
+        "subtitle": "Store branch city (store_city) • Sorted by net revenue • Completed orders only",
+        "legend": legend,
+        "items": items,
+        "line": {"color": "#E11D48"} if has_margin else None,
+    }
     with st.container(border=True, key="atlas_card_store_city"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=400)
 
     return city_df
 
@@ -2472,9 +3260,66 @@ def render_customer_segment_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return segment_df
 
-    fig = build_customer_segment_figure(segment_df)
+    ordered = segment_df.sort_values(
+        by=["net_revenue", "customer_segment"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    total_rev = float(pd.to_numeric(ordered["net_revenue"], errors="coerce").fillna(0).sum())
+    scale_d, unit_d, _ = _currency_scale(total_rev)
+    center_val = f"{total_rev / scale_d:,.1f}" if scale_d > 1 else f"{total_rev:,.0f}"
+
+    items = []
+    for idx, row in ordered.iterrows():
+        seg = str(row["customer_segment"])
+        color = TASKATI_PALETTE[idx % len(TASKATI_PALETTE)]
+        val = _safe_float(row.get("net_revenue"))
+        share_v = _safe_float(row.get("revenue_share_pct")) if "revenue_share_pct" in ordered.columns else None
+        margin_v = _safe_float(row.get("gross_margin_pct")) if "gross_margin_pct" in ordered.columns else None
+        items.append(
+            {
+                "label": seg,
+                "value": max(0.0, val or 0.0),
+                "color": color,
+                "pctText": f"{share_v:.1f}%" if share_v is not None else "",
+                "card": {
+                    "icon": "users",
+                    "header": seg,
+                    "badge": "Segment",
+                    "badgeColor": color,
+                    "label": "Segment Revenue",
+                    "value": "N/A" if val is None else f"{val:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{share_v:.2f}%" if share_v is not None else "N/A",
+                    "pillTone": "accent",
+                    "pillLabel": "Revenue Share",
+                    "rows": [
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(row.get("gross_profit")) if "gross_profit" in ordered.columns else "N/A"},
+                        {"icon": "users", "label": "Customers", "value": _format_optional_count(row.get("active_customers")) if "active_customers" in ordered.columns else "N/A"},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": _format_optional_pct(margin_v),
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": color,
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    spec = {
+        "type": "donut",
+        "title": "Revenue by Customer Segment",
+        "subtitle": "Share of net revenue • Click legend to filter",
+        "centerValue": center_val,
+        "centerUnit": unit_d,
+        "items": items,
+    }
     with st.container(border=True, key="atlas_card_segment"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=430)
 
     return segment_df
 
@@ -2785,9 +3630,69 @@ def render_top_customers_chart(
             )
         return top_customers_df
 
-    fig = build_top_customers_figure(top_customers_df)
+    ordered = top_customers_df.sort_values(
+        by=["net_revenue", "customer_id"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    num_r = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_r = float(num_r.abs().max()) if num_r.notna().any() else 0.0
+    scale, unit_label, _ = _currency_scale(max_r)
+    colors = _multi_gradient_colors(len(ordered), (TASKATI_INDIGO, TASKATI_PERIWINKLE, TASKATI_ORCHID))
+
+    items = []
+    for idx, row in ordered.iterrows():
+        name = str(row.get("customer_name", row.get("customer_id", "Customer")))
+        cust_id = str(row.get("customer_id", "N/A"))
+        rank_txt = f"#{int(row['rank'])}" if "rank" in ordered.columns else f"#{idx + 1}"
+        seg_txt = str(row.get("customer_segment", "Customer"))
+        city_txt = str(row.get("customer_city", "N/A"))
+        rev_val = _safe_float(row.get("net_revenue"))
+        margin_v = _safe_float(row.get("gross_margin_pct")) if "gross_margin_pct" in ordered.columns else None
+        qty_txt = _format_optional_count(row.get("quantity")) if "quantity" in ordered.columns else "N/A"
+        items.append(
+            {
+                "label": name,
+                "x": None if rev_val is None else rev_val / scale,
+                "color": colors[idx],
+                "text": _fmt_scaled_bar(rev_val, scale),
+                "card": {
+                    "icon": "users",
+                    "header": name,
+                    "badge": f"{rank_txt} • {seg_txt}",
+                    "badgeColor": colors[idx],
+                    "label": f"Total Spent • {cust_id}",
+                    "value": "N/A" if rev_val is None else f"{rev_val:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": city_txt,
+                    "pillTone": "accent",
+                    "pillLabel": "Residence",
+                    "rows": [
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(row.get("gross_profit")) if "gross_profit" in ordered.columns else "N/A"},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"},
+                        {"icon": "box", "label": "Units Sold", "value": qty_txt},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": _format_optional_pct(margin_v),
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": "#9B59B6",
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    chart_height = max(360, 108 + 32 * len(ordered))
+    spec = {
+        "type": "hbar",
+        "title": f"Top {len(ordered)} Customers by Revenue ({unit_label})",
+        "subtitle": "Ranked highest to lowest net revenue • Completed orders only",
+        "items": items,
+    }
     with st.container(border=True, key="atlas_card_top_customers"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=430 if len(ordered) <= 10 else chart_height)
 
     return top_customers_df
 
@@ -3065,9 +3970,78 @@ def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return products_df
 
-    fig = build_quantity_margin_figure(products_df)
+    ordered = products_df.copy()
+    ordered["quantity"] = pd.to_numeric(ordered["quantity"], errors="coerce")
+    ordered["gross_margin_pct"] = pd.to_numeric(ordered["gross_margin_pct"], errors="coerce")
+    ordered["net_revenue"] = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    ordered = ordered.dropna(subset=["quantity", "gross_margin_pct", "net_revenue"]).reset_index(drop=True)
+
+    categories_sorted = sorted(ordered["category"].astype(str).unique().tolist())
+    cat_colors = {c: TASKATI_PALETTE[i % len(TASKATI_PALETTE)] for i, c in enumerate(categories_sorted)}
+    median_qty = float(ordered["quantity"].median()) if not ordered.empty else None
+    median_margin = float(ordered["gross_margin_pct"].median()) if not ordered.empty else None
+
+    points = []
+    for _, row in ordered.iterrows():
+        cat = str(row["category"])
+        color = cat_colors[cat]
+        p_name = str(row.get("product_name", row.get("product_id", "Product")))
+        qty_v = _safe_float(row["quantity"])
+        margin_v = _safe_float(row["gross_margin_pct"])
+        rev_v = _safe_float(row["net_revenue"])
+        if qty_v is None or margin_v is None or rev_v is None:
+            continue
+        is_star = (median_qty is not None and qty_v >= median_qty) and (median_margin is not None and margin_v >= median_margin)
+        is_low_m = margin_v < 10.0
+        pill = "Low Margin" if is_low_m else ("Star Product" if is_star else "Balanced")
+        pill_tone = "down" if is_low_m else ("up" if is_star else "accent")
+        points.append(
+            {
+                "x": qty_v,
+                "y": margin_v,
+                "size": max(0.0, rev_v),
+                "category": cat,
+                "color": color,
+                "card": {
+                    "icon": "box",
+                    "header": p_name,
+                    "badge": cat,
+                    "badgeColor": color,
+                    "label": "Net Revenue (Bubble Size)",
+                    "value": f"{rev_v:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": pill,
+                    "pillTone": pill_tone,
+                    "pillLabel": f"Margin {margin_v:.2f}%",
+                    "rows": [
+                        {"icon": "box", "label": "Units Sold", "value": f"{int(round(qty_v)):,}"},
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(row.get("gross_profit")) if "gross_profit" in ordered.columns else "N/A"},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": f"{margin_v:.2f}%",
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": color,
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    spec = {
+        "type": "bubble",
+        "title": "Quantity vs. Gross Margin Analysis",
+        "subtitle": "Bubble size = net revenue • Click category legend to filter • Dashed lines = medians",
+        "xTitle": "Units Sold",
+        "medianX": median_qty,
+        "medianY": median_margin,
+        "categories": [{"name": c, "color": cat_colors[c]} for c in categories_sorted],
+        "points": points,
+    }
     with st.container(border=True, key="atlas_card_quantity_margin"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=440)
 
     if df is not None and "product_id" in df.columns:
         total_products = int(df["product_id"].nunique(dropna=True))
@@ -3453,11 +4427,100 @@ def render_category_drilldown_section(df: pd.DataFrame | None) -> pd.DataFrame:
             )
             return drill_df
 
-        fig = build_category_drilldown_figure(
-            drill_df,
-            selected_category=selected_label if is_product_level else None,
+        num_rev = pd.to_numeric(drill_df["net_revenue"], errors="coerce")
+        has_profit = "gross_profit" in drill_df.columns
+        num_gp = pd.to_numeric(drill_df["gross_profit"], errors="coerce") if has_profit else pd.Series(dtype="float64")
+        max_val = max(
+            float(num_rev.abs().max()) if num_rev.notna().any() else 0.0,
+            float(num_gp.abs().max()) if has_profit and num_gp.notna().any() else 0.0,
         )
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        scale_d, unit_d, _ = _currency_scale(max_val)
+        share_caption = "Category Share" if is_product_level else "Revenue Share"
+
+        label_col = "product_name" if is_product_level else "category"
+        ordered_d = drill_df.sort_values(
+            by=["net_revenue", "product_id" if is_product_level else "category"],
+            ascending=[False, True],
+            na_position="last",
+        ).reset_index(drop=True)
+        # Show top 15 visually inside the chart for crisp readability; full list stays in paginated table below.
+        chart_rows = ordered_d.head(15) if is_product_level else ordered_d
+        cats_d = chart_rows[label_col].astype(str).tolist()
+        cards_d = []
+        for _, row in chart_rows.iterrows():
+            nm = str(row[label_col])
+            rev_v = _safe_float(row.get("net_revenue"))
+            gp_v = _safe_float(row.get("gross_profit")) if has_profit else None
+            share_v = _safe_float(row.get("revenue_share_pct")) if "revenue_share_pct" in chart_rows.columns else None
+            margin_v = _safe_float(row.get("gross_margin_pct")) if "gross_margin_pct" in chart_rows.columns else None
+            cards_d.append(
+                {
+                    "icon": "box" if is_product_level else "tag",
+                    "header": nm,
+                    "badge": selected_label if is_product_level else "Category",
+                    "badgeColor": TASKATI_INDIGO,
+                    "label": "Net Revenue",
+                    "value": "N/A" if rev_v is None else f"{rev_v:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{share_v:.2f}%" if share_v is not None else "N/A",
+                    "pillTone": "accent",
+                    "pillLabel": share_caption,
+                    "rows": [
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(gp_v)},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in chart_rows.columns else "N/A"},
+                        {"icon": "box", "label": "Units Sold", "value": _format_optional_count(row.get("quantity")) if "quantity" in chart_rows.columns else "N/A"},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": _format_optional_pct(margin_v),
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": TASKATI_PINK,
+                            "spark": True,
+                        },
+                    ],
+                }
+            )
+
+        series_d = [
+            {
+                "name": "Net Revenue",
+                "color": TASKATI_INDIGO,
+                "values": [_safe_float(v / scale_d) if pd.notna(v) else None for v in pd.to_numeric(chart_rows["net_revenue"], errors="coerce")],
+                "texts": [_fmt_scaled_bar(v, scale_d) for v in chart_rows["net_revenue"]],
+            }
+        ]
+        if has_profit:
+            series_d.append(
+                {
+                    "name": "Gross Profit",
+                    "color": TASKATI_PINK,
+                    "values": [_safe_float(v / scale_d) if pd.notna(v) else None for v in pd.to_numeric(chart_rows["gross_profit"], errors="coerce")],
+                    "texts": [_fmt_scaled_bar(v, scale_d) for v in chart_rows["gross_profit"]],
+                }
+            )
+
+        drill_title = (
+            f"{selected_label} — Product Revenue & Profit ({unit_d})"
+            if is_product_level
+            else f"Category Summary — Revenue & Profit ({unit_d})"
+        )
+        drill_subtitle = (
+            f"Showing top {len(chart_rows)} of {len(ordered_d)} products • Full list in table below"
+            if is_product_level and len(ordered_d) > len(chart_rows)
+            else "Click legend to toggle series • Completed orders only"
+        )
+        chart_h = max(320, 100 + 36 * len(chart_rows))
+        render_rich_chart(
+            {
+                "type": "hbar_grouped",
+                "title": drill_title,
+                "subtitle": drill_subtitle,
+                "categories": cats_d,
+                "series": series_d,
+                "cards": cards_d,
+            },
+            height=min(560, chart_h),
+        )
 
     # Formatted detail table matching the current drill-down level.
     display_cols = (
@@ -3911,9 +4974,81 @@ def render_city_category_pivot_section(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return pivot_df
 
-    fig = build_city_category_heatmap_figure(pivot_df)
+    hm_df = pivot_df.copy()
+    hm_df.index = [str(idx) for idx in hm_df.index]
+    hm_df.columns = [str(col) for col in hm_df.columns]
+    row_names = [r for r in hm_df.index if r != "Total"]
+    col_names = [c for c in hm_df.columns if c != "Total"]
+    if "Total" in hm_df.columns:
+        row_names = sorted(row_names, key=lambda r: (-float(hm_df.loc[r, "Total"]), r))
+    if "Total" in hm_df.index:
+        col_names = sorted(col_names, key=lambda c: (-float(hm_df.loc["Total", c]), c))
+
+    sub_hm = hm_df.loc[row_names, col_names]
+    max_hm = float(pd.to_numeric(sub_hm.to_numpy().ravel(), errors="coerce").max()) if sub_hm.size else 0.0
+    scale_h, unit_h, unit_short_h = _currency_scale(max_hm if np.isfinite(max_hm) else 0.0)
+    grand_total = float(sub_hm.to_numpy(dtype=float).sum()) if sub_hm.size else 0.0
+
+    matrix_h = []
+    texts_h = []
+    cards_h = []
+    for r_name in row_names:
+        row_vals, row_txts, row_cards = [], [], []
+        row_sum = float(sub_hm.loc[r_name].sum())
+        for c_name in col_names:
+            raw_v = _safe_float(sub_hm.loc[r_name, c_name]) or 0.0
+            scaled_v = raw_v / scale_h
+            row_vals.append(scaled_v)
+            row_txts.append(f"{scaled_v:,.1f}" if scale_h > 1 else f"{raw_v:,.0f}")
+            col_sum = float(sub_hm[c_name].sum())
+            city_share = (raw_v / row_sum * 100.0) if row_sum > 0 else 0.0
+            cat_share = (raw_v / col_sum * 100.0) if col_sum > 0 else 0.0
+            total_share = (raw_v / grand_total * 100.0) if grand_total > 0 else 0.0
+            row_cards.append(
+                {
+                    "icon": "grid",
+                    "header": f"{r_name} × {c_name}",
+                    "badge": "Pivot Cell",
+                    "badgeColor": TASKATI_INDIGO,
+                    "label": "Net Revenue",
+                    "value": f"{raw_v:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{city_share:.1f}%",
+                    "pillTone": "accent",
+                    "pillLabel": f"of {r_name}",
+                    "rows": [
+                        {"icon": "pin", "label": "City Total", "value": f"{row_sum:,.2f} {CURRENCY_CODE}"},
+                        {"icon": "tag", "label": f"of {c_name}", "value": f"{cat_share:.2f}%"},
+                        {
+                            "symbol": "%",
+                            "label": "Total Share",
+                            "value": f"{total_share:.2f}%",
+                            "barPct": _pct_clamped(total_share),
+                            "barColor": "#9B59B6",
+                            "spark": True,
+                        },
+                    ],
+                }
+            )
+        matrix_h.append(row_vals)
+        texts_h.append(row_txts)
+        cards_h.append(row_cards)
+
     with st.container(border=True, key="atlas_card_pivot_heatmap"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(
+            {
+                "type": "heatmap",
+                "title": f"Revenue by Store City & Category ({unit_h})",
+                "subtitle": "Store branch city (store_city) × category • Totals in table below • Completed orders only",
+                "rows": row_names,
+                "cols": col_names,
+                "matrix": matrix_h,
+                "texts": texts_h,
+                "cards": cards_h,
+                "unitShort": unit_short_h,
+            },
+            height=max(320, 120 + 54 * len(row_names)),
+        )
 
     # Full pivot matrix WITH row totals, column totals, and grand total.
     table_df = pivot_df.copy()
@@ -4243,8 +5378,63 @@ def render_customer_city_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
         return city_df
 
-    fig = build_customer_city_figure(city_df)
+    ordered = city_df.sort_values(
+        by=["net_revenue", "customer_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+    num_cc = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_cc = float(num_cc.abs().max()) if num_cc.notna().any() else 0.0
+    scale_cc, unit_cc, _ = _currency_scale(max_cc)
+
+    items = []
+    for idx, row in ordered.iterrows():
+        city = str(row["customer_city"])
+        color = _REGION_COLOR_MAP.get(city.strip().casefold(), TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+        val = _safe_float(row.get("net_revenue"))
+        share_v = _safe_float(row.get("revenue_share_pct")) if "revenue_share_pct" in ordered.columns else None
+        margin_v = _safe_float(row.get("gross_margin_pct")) if "gross_margin_pct" in ordered.columns else None
+        items.append(
+            {
+                "label": city,
+                "y": None if val is None else val / scale_cc,
+                "color": color,
+                "text": _fmt_scaled_bar(val, scale_cc),
+                "card": {
+                    "icon": "pin",
+                    "header": city,
+                    "badge": "Residence",
+                    "badgeColor": color,
+                    "label": "Customer City Revenue",
+                    "value": "N/A" if val is None else f"{val:,.2f}",
+                    "unit": CURRENCY_CODE,
+                    "pill": f"{share_v:.2f}%" if share_v is not None else "N/A",
+                    "pillTone": "accent",
+                    "pillLabel": "Revenue Share",
+                    "rows": [
+                        {"icon": "wallet", "label": "Gross Profit", "value": _format_optional_mad(row.get("gross_profit")) if "gross_profit" in ordered.columns else "N/A"},
+                        {"icon": "users", "label": "Customers", "value": _format_optional_count(row.get("active_customers")) if "active_customers" in ordered.columns else "N/A"},
+                        {"icon": "cart", "label": "Orders", "value": _format_optional_count(row.get("order_count")) if "order_count" in ordered.columns else "N/A"},
+                        {
+                            "symbol": "%",
+                            "label": "Gross Margin",
+                            "value": _format_optional_pct(margin_v),
+                            "barPct": _pct_clamped(margin_v),
+                            "barColor": color,
+                            "spark": True,
+                        },
+                    ],
+                },
+            }
+        )
+
+    spec = {
+        "type": "vbar",
+        "title": f"Revenue by Customer Residence City ({unit_cc})",
+        "subtitle": "Where customers live (customer_city) • Sorted highest to lowest • Completed orders only",
+        "items": items,
+    }
     with st.container(border=True, key="atlas_card_customer_city"):
-        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+        render_rich_chart(spec, height=390)
 
     return city_df

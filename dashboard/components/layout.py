@@ -79,62 +79,125 @@ section[data-testid="stSidebar"] > div:first-child {
     border-color: var(--geist-border-strong) !important;
 }
 
-/* Gently adapt pastel KPI icon badges for dark surfaces */
+/* Dark icon badge containers while keeping vibrant colored SVG icons */
 .atlas-kpi-badge {
-    filter: brightness(0.92) saturate(1.1);
+    background: #1E1E26 !important;
+    background-color: #1E1E26 !important;
+    border-color: #323242 !important;
+    filter: none !important;
 }
 
-/* Streamlit 1.68+ inputs, multiselects, selectboxes, date pickers & popovers */
-[data-testid="stMultiSelect"] > div,
-[data-testid="stMultiSelect"] [data-testid="stMultiSelectTagsContainer"],
-[data-testid="stMultiSelect"] [role="combobox"],
-[data-testid="stMultiSelect"] input,
-[data-testid="stMultiSelectDropdown"],
-[data-testid="stMultiSelectDropdown"] ul,
-[data-testid="stMultiSelectDropdown"] li,
-[data-testid="stSelectbox"] > div,
-[data-testid="stSelectbox"] > div > div,
-[data-testid="stSelectbox"] [role="combobox"],
-[data-testid="stSelectbox"] input,
-[data-testid="stSelectboxVirtualDropdown"],
-[data-testid="stSelectboxVirtualDropdown"] ul,
-[data-testid="stSelectboxVirtualDropdown"] li,
-[data-testid="stDateInputField"],
-[data-testid="stDateInputFieldsScroller"],
-[data-testid="stDateInputCalendar"],
-[data-testid="stDateInputQuickSelectPopover"],
-[data-baseweb="select"],
-[data-baseweb="select"] > div,
-[data-baseweb="select"] div:not([data-baseweb="tag"]),
-[data-baseweb="select"] input,
-[class*="st-key-atlas_card_"] [data-testid="stSelectbox"] > div,
-[class*="st-key-atlas_card_"] [data-testid="stSelectbox"] > div > div,
-[class*="st-key-atlas_card_"] [data-testid="stSelectbox"] input,
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] > div,
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] > div > div,
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] input,
-.st-key-atlas_inline_filters [data-testid="stPopover"] button,
-.st-key-atlas_reset_filters_btn button,
-[data-testid="stDateInput"] > div,
-[data-testid="stDateInput"] > div > div,
-[data-testid="stDateInput"] input,
-[data-testid="stTextInput"] > div,
-[data-testid="stTextInput"] > div > div,
-[data-testid="stTextInput"] input,
-[data-testid="stPopoverBody"],
-[data-baseweb="popover"] > div,
-[role="listbox"],
-[data-testid="stExpander"] {
-    background-color: var(--geist-surface-subtle) !important;
-    color: var(--geist-foreground) !important;
+/* Monthly Report summary card dark mode overrides */
+.atlas-monthly-card {
+    background-color: var(--geist-surface) !important;
     border-color: var(--geist-border) !important;
 }
 
+.atlas-mc-value,
+.atlas-mc-metric-val {
+    color: var(--geist-foreground) !important;
+}
+
+.atlas-mc-currency,
+.atlas-mc-icon,
+.atlas-mc-pill--neutral {
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border) !important;
+    color: var(--geist-text-secondary) !important;
+}
+
+.atlas-mc-pill--up {
+    background-color: rgba(6, 118, 71, 0.2) !important;
+    color: #4ADE80 !important;
+}
+
+.atlas-mc-pill--down {
+    background-color: rgba(180, 35, 24, 0.22) !important;
+    color: #F87171 !important;
+}
+
+.atlas-mc-progress {
+    background-color: #2A263C !important;
+}
+
+/* Soften light tracks behind decorative mini bars inside KPI cards */
+.atlas-kpi-bars rect[fill="#F1EFFA"],
+.atlas-kpi-bars rect[fill="#EAEAEA"] {
+    fill: #262632 !important;
+}
+
+/* Exact Emotion wrappers for Streamlit 1.68+ Multiselect & Selectbox controls + dropdown menus */
+html body div[class*="eo2qvtu0"],
+html body div[class*="equpb2c0"],
+html body div[class*="eo2qvtu1"],
+html body div[class*="equpb2c1"],
+html body div[class*="eo2qvtu9"],
+html body div[class*="equpb2c7"],
+html body [data-testid="stMultiSelect"] [data-rac]:has(> [data-testid="stMultiSelectTagsContainer"]),
+html body [data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]),
+html body [data-testid="stMultiSelect"] div:has(> button[aria-label="Open"]),
+html body [data-testid="stMultiSelect"] [data-testid="stMultiSelectTagsContainer"],
+html body [data-testid="stMultiSelect"] [role="combobox"],
+html body [data-testid="stMultiSelect"] input,
+html body [data-testid="stSelectbox"] [data-rac],
+html body [data-testid="stSelectbox"] div:has(> button[aria-label="Open"]),
+html body [data-testid="stSelectbox"] div:has(> input),
+html body [data-testid="stSelectbox"] [role="combobox"],
+html body [data-testid="stSelectbox"] input,
+html body [data-testid="stMultiSelectDropdown"],
+html body [data-testid="stMultiSelectDropdown"] ul,
+html body [data-testid="stMultiSelectDropdown"] li,
+html body [data-testid="stSelectboxVirtualDropdown"],
+html body [data-testid="stSelectboxVirtualDropdown"] ul,
+html body [data-testid="stSelectboxVirtualDropdown"] li,
+html body [data-testid="stDateInputField"],
+html body [data-testid="stDateInputFieldsScroller"],
+html body [data-testid="stDateInputCalendar"],
+html body [data-testid="stDateInputQuickSelectPopover"],
+html body .st-key-atlas_inline_filters [data-testid="stPopover"] button,
+html body .st-key-atlas_reset_filters_btn button,
+html body [data-testid="stDateInput"] > div,
+html body [data-testid="stDateInput"] > div > div,
+html body [data-testid="stDateInput"] input,
+html body [data-testid="stTextInput"] > div,
+html body [data-testid="stTextInput"] > div > div,
+html body [data-testid="stTextInput"] input,
+html body [data-testid="stPopoverBody"],
+html body [role="listbox"],
+html body [data-testid="stExpander"] {
+    background-color: var(--geist-surface-subtle) !important;
+    color: var(--geist-foreground) !important;
+    border-color: var(--geist-border) !important;
+    color-scheme: dark !important;
+}
+
+/* Dropdown chevron & clear buttons stay transparent with crisp light icons */
+html body button[class*="eo2qvtu7"],
+html body button[class*="eo2qvtu8"],
+html body button[class*="equpb2c5"],
+html body button[class*="equpb2c6"],
+html body [data-testid="stMultiSelect"] button[aria-label="Open"],
+html body [data-testid="stMultiSelect"] button[aria-label="Clear all"],
+html body [data-testid="stSelectbox"] button[aria-label="Open"],
+html body [data-testid="stSelectbox"] button[aria-label="Clear all"] {
+    background: transparent !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: var(--geist-text-secondary) !important;
+}
+
+/* Inner wrapper eo2qvtu1/equpb2c1 stays transparent inside the rounded outer box */
+html body div[class*="eo2qvtu1"],
+html body div[class*="equpb2c1"] {
+    background: transparent !important;
+    background-color: transparent !important;
+}
+
 /* Hover / focus states for Streamlit 1.68+ inputs */
-[data-testid="stMultiSelect"] > div:hover,
-[data-testid="stMultiSelect"] > div:focus-within,
-[data-testid="stSelectbox"] > div:hover,
-[data-testid="stSelectbox"] > div:focus-within,
+[data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]):hover,
+[data-testid="stMultiSelect"] div:has(> [data-testid="stMultiSelectTagsContainer"]):focus-within,
+[data-testid="stSelectbox"] div:has(> input):hover,
+[data-testid="stSelectbox"] div:has(> input):focus-within,
 [data-testid="stDateInputField"]:hover,
 [data-testid="stDateInputField"]:focus-within,
 [data-testid="stMultiSelectDropdown"] li:hover,
@@ -144,25 +207,30 @@ section[data-testid="stSidebar"] > div:first-child {
 }
 
 /* Selected multiselect chips stay vibrant purple */
-[data-testid="stMultiSelectTagsContainer"] button,
-[data-testid="stMultiSelectTagsContainer"] [data-testid*="Tag"],
-[data-testid="stMultiSelect"] [data-baseweb="tag"],
-[data-testid="stMultiSelect"] [data-baseweb="tag"] * {
+[data-testid="stMultiSelect"] [role="group"][aria-label="Selected values"] > div,
+[data-testid="stMultiSelect"] [role="group"][aria-label="Selected values"] > div * {
     background-color: #5B50A3 !important;
     color: #FFFFFF !important;
 }
 
-/* Keep icons, chevrons & text readable on dark Streamlit 1.68+ inputs */
+/* Keep icons & chevrons crisp without filling transparent SVG bounding-box paths */
+[data-testid="stMultiSelect"] button[aria-label="Open"],
+[data-testid="stMultiSelect"] button[aria-label="Clear all"],
+[data-testid="stSelectbox"] button[aria-label="Open"],
+[data-testid="stSelectbox"] button[aria-label="Clear all"],
 [data-testid="stMultiSelect"] svg,
-[data-testid="stMultiSelect"] svg path,
 [data-testid="stSelectbox"] svg,
-[data-testid="stSelectbox"] svg path,
-[data-testid="stDateInput"] svg,
-[data-testid="stDateInput"] svg path,
-[data-baseweb="select"] svg,
-[data-baseweb="select"] svg path {
-    fill: var(--geist-text-secondary) !important;
+[data-testid="stDateInput"] svg {
     color: var(--geist-text-secondary) !important;
+}
+
+[data-testid="stMultiSelect"] svg path[fill="none"],
+[data-testid="stSelectbox"] svg path[fill="none"],
+[data-testid="stDateInput"] svg path[fill="none"],
+[data-testid="stMultiSelect"] svg rect[fill="none"],
+[data-testid="stSelectbox"] svg rect[fill="none"],
+[data-testid="stDateInput"] svg rect[fill="none"] {
+    fill: none !important;
 }
 
 [data-testid="stMultiSelect"] input::placeholder,
@@ -224,20 +292,37 @@ section[data-testid="stSidebar"] > div:first-child {
 
 [data-testid="stSegmentedControl"] > div,
 [data-testid="stButtonGroup"] > div {
-    background-color: var(--geist-surface-subtle) !important;
+    background-color: var(--geist-surface) !important;
     border-color: var(--geist-border) !important;
 }
 
 [data-testid="stSegmentedControl"] button,
-[data-testid="stButtonGroup"] button {
-    color: var(--geist-text-secondary) !important;
+[data-testid="stButtonGroup"] button,
+[data-testid="stButtonGroup"] button[kind="segmented_control"] {
+    background-color: var(--geist-surface) !important;
+    border-color: var(--geist-border) !important;
+    color: var(--geist-text-muted) !important;
+}
+
+[data-testid="stButtonGroup"] button *,
+[data-testid="stSegmentedControl"] button * {
+    color: inherit !important;
+}
+
+[data-testid="stSegmentedControl"] button:hover,
+[data-testid="stButtonGroup"] button:hover {
+    background-color: var(--geist-surface-subtle) !important;
+    color: var(--geist-foreground) !important;
 }
 
 [data-testid="stSegmentedControl"] button[aria-checked="true"],
 [data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"],
 [data-testid="stButtonGroup"] button[kind="segmented_controlActive"] {
-    background-color: var(--geist-surface-active) !important;
-    color: var(--geist-black) !important;
+    background-color: #5B50A3 !important;
+    border-color: #5B50A3 !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
 }
 
 /* Pagination & secondary buttons */
@@ -338,9 +423,12 @@ section[data-testid="stSidebar"] > div:first-child {
 }
 
 .js-plotly-plot .hoverlayer .hovertext > path {
-    fill: #1E1E26 !important;
-    stroke: #1E1E26 !important;
-    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.2)) drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55)) !important;
+    fill: #1A1A22 !important;
+    stroke: #1A1A22 !important;
+    stroke-width: 16px !important;
+    stroke-linejoin: round !important;
+    paint-order: stroke fill !important;
+    filter: drop-shadow(0 0 1px rgba(215, 209, 250, 0.28)) drop-shadow(0 14px 32px rgba(0, 0, 0, 0.58)) !important;
 }
 
 .js-plotly-plot .hoverlayer .hovertext text,
@@ -348,9 +436,25 @@ section[data-testid="stSidebar"] > div:first-child {
     fill: #F4F4F6 !important;
 }
 
-/* Keep plotly donut center label readable */
-.js-plotly-plot .annotation-text tspan:first-child {
+/* Keep plotly donut center label readable without overriding heatmap cell labels */
+.st-key-atlas_card_segment .annotation-text tspan:first-child {
     fill: #F4F4F6 !important;
+}
+
+/* Dark Plotly modebar toolbar */
+.js-plotly-plot .modebar-group {
+    background: rgba(30, 30, 38, 0.92) !important;
+    border: 1px solid #2A2A35 !important;
+    border-radius: 6px !important;
+}
+
+.js-plotly-plot .modebar-btn path {
+    fill: #A1A1B2 !important;
+}
+
+.js-plotly-plot .modebar-btn:hover path,
+.js-plotly-plot .modebar-btn.active path {
+    fill: #FFFFFF !important;
 }
 
 /* Subtle dark scrollbar */
@@ -368,6 +472,13 @@ section[data-testid="stSidebar"] > div:first-child {
     background-color: var(--geist-surface-active) !important;
     color: #FFFFFF !important;
     border-color: var(--geist-border-strong) !important;
+}
+
+[data-testid="stSidebarNav"] a[aria-current="page"]:hover,
+[data-testid="stSidebarNavLink"][aria-current="page"]:hover {
+    background-color: #323242 !important;
+    color: #FFFFFF !important;
+    border-color: #5B50A3 !important;
 }
 
 [data-testid="stSidebarNav"] a:hover,

@@ -88,10 +88,13 @@ from dashboard.components.kpi_cards import (
     render_kpi_cards,
 )
 from dashboard.components.layout import (
+    KEY_THEME_MODE,
+    get_theme_mode,
     load_styles,
     render_page_header,
     render_placeholder_section,
     render_sidebar_footer,
+    toggle_theme_mode,
 )
 
 __all__ = [
@@ -101,6 +104,7 @@ __all__ = [
     "DEFAULT_PUBLISHED_QUALITY_REPORT",
     "DEFAULT_REJECTED_PARQUET",
     "DEFAULT_SEARCH_COLUMNS",
+    "KEY_THEME_MODE",
     "KPICard",
     "STATE_ACTIVE_FILTERS",
     "STATE_DATE_BOUNDS",
@@ -146,6 +150,7 @@ __all__ = [
     "format_iso_timestamp",
     "format_mad",
     "format_percent",
+    "get_theme_mode",
     "get_verified_calendar_months",
     "load_dashboard_data",
     "load_json_report",
@@ -178,4 +183,5 @@ __all__ = [
     "render_transaction_explorer",
     "reset_filter_state",
     "select_transaction_columns",
+    "toggle_theme_mode",
 ]

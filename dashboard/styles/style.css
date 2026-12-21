@@ -248,7 +248,39 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     line-height: 1 !important;
 }
 
-/* Light / Dark mode toggle placeholder (matches reference header pill) */
+/* Interactive Light / Dark mode toggle pill button in top navbar */
+.st-key-atlas_theme_toggle_btn {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+
+.st-key-atlas_theme_toggle_btn button {
+    height: 2.2rem !important;
+    min-height: 2.2rem !important;
+    padding: 0 0.85rem !important;
+    border-radius: 9999px !important;
+    background-color: var(--geist-surface) !important;
+    border: 1px solid var(--geist-border) !important;
+    color: var(--geist-foreground) !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+    box-shadow: var(--geist-shadow-sm) !important;
+    gap: 0.35rem !important;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+
+.st-key-atlas_theme_toggle_btn button:hover {
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border-strong) !important;
+    color: var(--geist-black) !important;
+}
+
+.st-key-atlas_theme_toggle_btn button [data-testid="stIconMaterial"] {
+    font-size: 1.05rem !important;
+    color: var(--geist-foreground) !important;
+}
+
+/* Light / Dark mode toggle placeholder (kept for backward compatibility) */
 .atlas-theme-toggle {
     display: inline-flex;
     align-items: center;

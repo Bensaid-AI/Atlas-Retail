@@ -106,6 +106,13 @@ _TASKATI_GRADIENT_STOPS: tuple[str, ...] = (
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
 _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
 _TOP_PRODUCTS_REQUIRED_COLUMNS: tuple[str, ...] = ("product_id", "product_name", "net_revenue")
+_QUANTITY_MARGIN_REQUIRED_COLUMNS: tuple[str, ...] = (
+    "product_id",
+    "product_name",
+    "category",
+    "quantity",
+    "net_revenue",
+)
 _STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_revenue")
 _STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
 _CUSTOMER_SEGMENT_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_segment", "net_revenue")
@@ -2292,3 +2299,296 @@ def render_top_customers_chart(
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return top_customers_df
+
+
+def compute_product_quantity_margin(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate product-level Units Sold, Gross Margin (%), and Net Revenue.
+
+    Delegates to ``retail_bi.analytics.olap.drill_down_data(hierarchy="product", level="product")``.
+    Products with undefined margin (e.g. zero net revenue) are excluded from the
+    scatter coordinates so plotting never fails or fabricates a 0% margin.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [
+        col for col in _QUANTITY_MARGIN_REQUIRED_COLUMNS if col not in df.columns
+    ]
+    if "gross_profit" not in df.columns and "cost" not in df.columns:
+        missing_cols.append("gross_profit (or cost)")
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build quantity vs. margin chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        grouped = drill_down_data(df, hierarchy="product", level="product")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if grouped.empty or "gross_margin_pct" not in grouped.columns:
+        return pd.DataFrame(), None
+
+    qty_num = pd.to_numeric(grouped["quantity"], errors="coerce")
+    margin_num = pd.to_numeric(grouped["gross_margin_pct"], errors="coerce")
+    valid = grouped.loc[qty_num.notna() & margin_num.notna() & np.isfinite(margin_num)].copy()
+    valid["quantity"] = qty_num.loc[valid.index].astype(float)
+    valid["gross_margin_pct"] = margin_num.loc[valid.index].astype(float)
+    return valid.reset_index(drop=True), None
+
+
+def build_quantity_margin_figure(products_df: pd.DataFrame) -> go.Figure:
+    """Build an interactive bubble scatter chart of Units Sold vs. Gross Margin (%).
+
+    Bubble area is scaled by Net Revenue (MAD), colored by category, with dashed
+    median crosshairs dividing products into four performance quadrants.
+    """
+    frame = products_df.copy()
+    qty_vals = pd.to_numeric(frame["quantity"], errors="coerce")
+    margin_vals = pd.to_numeric(frame["gross_margin_pct"], errors="coerce")
+    rev_vals = pd.to_numeric(frame["net_revenue"], errors="coerce").fillna(0.0).clip(lower=0.0)
+
+    median_qty = float(qty_vals.median()) if qty_vals.notna().any() else 0.0
+    median_margin = float(margin_vals.median()) if margin_vals.notna().any() else 0.0
+
+    max_rev = float(rev_vals.max()) if not rev_vals.empty else 0.0
+    max_marker_size = 42.0
+    sizeref = (2.0 * max_rev / (max_marker_size**2)) if max_rev > 0.0 else 1.0
+
+    categories = sorted(frame["category"].astype(str).unique().tolist())
+
+    fig = go.Figure()
+    for idx, cat in enumerate(categories):
+        sub = frame.loc[frame["category"].astype(str) == cat].reset_index(drop=True)
+        color = TASKATI_PALETTE[idx % len(TASKATI_PALETTE)]
+
+        sub_rev_size = pd.to_numeric(sub["net_revenue"], errors="coerce").fillna(0.0).clip(lower=0.0)
+        names = sub["product_name"].astype(str).tolist()
+        qty_labels = [_format_optional_count(v) for v in sub["quantity"]]
+        margin_labels = [_format_optional_pct(v) for v in sub["gross_margin_pct"]]
+        rev_labels = [_format_optional_mad(v) for v in sub["net_revenue"]]
+        profit_labels = (
+            [_format_optional_mad(v) for v in sub["gross_profit"]]
+            if "gross_profit" in sub.columns
+            else ["N/A"] * len(sub)
+        )
+        order_labels = (
+            [_format_optional_count(v) for v in sub["order_count"]]
+            if "order_count" in sub.columns
+            else ["N/A"] * len(sub)
+        )
+
+        customdata = list(
+            zip(
+                names,
+                [cat] * len(sub),
+                qty_labels,
+                margin_labels,
+                rev_labels,
+                profit_labels,
+                order_labels,
+                strict=True,
+            )
+        )
+
+        fig.add_trace(
+            go.Scatter(
+                name=cat,
+                x=sub["quantity"],
+                y=sub["gross_margin_pct"],
+                mode="markers",
+                marker={
+                    "size": sub_rev_size,
+                    "sizemode": "area",
+                    "sizeref": sizeref,
+                    "sizemin": 8,
+                    "color": color,
+                    "opacity": 0.72,
+                    "line": {"color": "#FFFFFF", "width": 1.2},
+                },
+                customdata=customdata,
+                hovertemplate=(
+                    f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                    "<span style='font-size:11px;color:#737373;'>%{customdata[1]}</span><br>"
+                    "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Net Revenue: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[6]}</b></span>"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
+    # Auto-fit ranges with breathing room so tight margin clusters spread out clearly.
+    x_min, x_max = float(qty_vals.min()), float(qty_vals.max())
+    y_min, y_max = float(margin_vals.min()), float(margin_vals.max())
+    x_pad = max((x_max - x_min) * 0.08, 10.0)
+    y_pad = max((y_max - y_min) * 0.18, 0.5)
+
+    # Median crosshairs for the 4 quadrants.
+    fig.add_vline(
+        x=median_qty,
+        line_width=1.2,
+        line_dash="dash",
+        line_color="#CBD0E1",
+        annotation_text=f"Median Qty: {median_qty:,.0f}",
+        annotation_position="top",
+        annotation_font={"size": 10, "color": ATLAS_MUTED},
+    )
+    fig.add_hline(
+        y=median_margin,
+        line_width=1.2,
+        line_dash="dash",
+        line_color="#CBD0E1",
+        annotation_text=f"Median Margin: {median_margin:.2f}%",
+        annotation_position="right",
+        annotation_font={"size": 10, "color": ATLAS_MUTED},
+    )
+
+    # Highlight low-margin (10%) or loss-making (0%) thresholds only when relevant.
+    if y_min < 0.0:
+        fig.add_hline(
+            y=0.0,
+            line_width=1.2,
+            line_dash="dot",
+            line_color="#E11D48",
+            annotation_text="0% Break-even",
+            annotation_position="left",
+            annotation_font={"size": 10, "color": "#E11D48"},
+        )
+    elif y_min < 10.0:
+        fig.add_hline(
+            y=10.0,
+            line_width=1.2,
+            line_dash="dot",
+            line_color=TASKATI_PINK,
+            annotation_text="10% Low-Margin Threshold",
+            annotation_position="left",
+            annotation_font={"size": 10, "color": TASKATI_PINK},
+        )
+
+    quadrant_labels = (
+        (0.01, 0.97, "left", "top", "Low Qty • High Margin", "#8A90A2"),
+        (0.99, 0.97, "right", "top", "High Qty • High Margin (Stars)", "#5B50A3"),
+        (0.01, 0.03, "left", "bottom", "Low Qty • Low Margin", "#8A90A2"),
+        (0.99, 0.03, "right", "bottom", "High Qty • Low Margin (Watchlist)", "#C03966"),
+    )
+    for qx, qy, xanchor, yanchor, label, color in quadrant_labels:
+        fig.add_annotation(
+            x=qx,
+            y=qy,
+            xref="x domain",
+            yref="y domain",
+            xanchor=xanchor,
+            yanchor=yanchor,
+            text=label,
+            showarrow=False,
+            font={"size": 10, "color": color},
+            opacity=0.85,
+        )
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Quantity vs. Gross Margin by Product</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Bubble size = net revenue • Dashed lines = medians • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=480,
+        margin={"l": 54, "r": 32, "t": 92, "b": 58},
+        hovermode="closest",
+        hoverlabel=_TASKATI_HOVERLABEL,
+        showlegend=True,
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"size": 12, "color": ATLAS_TEXT},
+            "itemsizing": "constant",
+        },
+        xaxis={
+            "title": {"text": "Units Sold", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "automargin": True,
+            "range": [max(0.0, x_min - x_pad), x_max + x_pad],
+            "tickformat": ",.0f",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zeroline": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+        yaxis={
+            "title": {"text": "Gross Margin (%)", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "automargin": True,
+            "range": [y_min - y_pad, y_max + y_pad],
+            "ticksuffix": "%",
+            "tickformat": ".1f",
+            "ticklabelstandoff": 8,
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zeroline": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Quantity vs. Margin bubble scatter chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Quantity vs. Margin Analysis</p>',
+        unsafe_allow_html=True,
+    )
+
+    products_df, error_message = compute_product_quantity_margin(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if products_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No product data with defined gross margin is available for the "
+                "selected filters. Adjust or reset the filters to view quantity "
+                "vs. margin performance."
+            )
+        return products_df
+
+    fig = build_quantity_margin_figure(products_df)
+    with st.container(border=True):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    if df is not None and "product_id" in df.columns:
+        total_products = int(df["product_id"].nunique(dropna=True))
+        omitted = total_products - len(products_df)
+        if omitted > 0:
+            st.caption(
+                f"{omitted} product(s) with undefined gross margin (zero net revenue) "
+                "are omitted from the plot."
+            )
+
+    return products_df

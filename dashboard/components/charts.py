@@ -23,7 +23,11 @@ from retail_bi.analytics.exceptions import (
     SchemaValidationError,
 )
 from retail_bi.analytics.models import CURRENCY_CODE
-from retail_bi.analytics.olap import drill_down_data, rollup_data
+from retail_bi.analytics.olap import (
+    create_revenue_pivot,
+    drill_down_data,
+    rollup_data,
+)
 from retail_bi.analytics.rankings import (
     top_products_by_revenue,
     top_stores_by_profit,
@@ -131,6 +135,7 @@ _QUANTITY_MARGIN_REQUIRED_COLUMNS: tuple[str, ...] = (
 )
 _STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_revenue")
 _STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
+_PIVOT_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "category", "net_revenue")
 _CUSTOMER_SEGMENT_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_segment", "net_revenue")
 _TOP_CUSTOMERS_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_id", "customer_name", "net_revenue")
 _PLOT_FONT = "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif"
@@ -3658,3 +3663,334 @@ def render_category_drilldown_section(df: pd.DataFrame | None) -> pd.DataFrame:
                     )
 
     return drill_df
+
+
+def compute_city_category_pivot(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Compute the ``store_city`` × ``category`` Net Revenue pivot matrix with totals.
+
+    Delegates to ``retail_bi.analytics.olap.create_revenue_pivot()``.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _PIVOT_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build city-category pivot: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        pivot = create_revenue_pivot(
+            df,
+            index="store_city",
+            columns="category",
+            values="net_revenue",
+        )
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    return pivot, None
+
+
+def build_city_category_heatmap_figure(pivot_df: pd.DataFrame) -> go.Figure:
+    """Build a Plotly heatmap of Net Revenue by ``store_city`` and ``category``.
+
+    Excludes the ``"Total"`` summary row/column from the color scale so grand
+    totals never wash out individual cell differences.
+    """
+    row_labels_all = [str(idx) for idx in pivot_df.index]
+    col_labels_all = [str(col) for col in pivot_df.columns]
+
+    body_rows = [r for r in row_labels_all if r != "Total"]
+    body_cols = [c for c in col_labels_all if c != "Total"]
+
+    matrix = pivot_df.copy()
+    matrix.index = row_labels_all
+    matrix.columns = col_labels_all
+
+    if not body_rows or not body_cols:
+        body = matrix
+        body_rows = list(body.index)
+        body_cols = list(body.columns)
+    else:
+        # Sort cities (top-to-bottom) and categories (left-to-right) by Total descending.
+        if "Total" in matrix.columns:
+            body_rows = sorted(
+                body_rows,
+                key=lambda r: (-float(matrix.loc[r, "Total"]), r),
+            )
+        if "Total" in matrix.index:
+            body_cols = sorted(
+                body_cols,
+                key=lambda c: (-float(matrix.loc["Total", c]), c),
+            )
+        body = matrix.loc[body_rows, body_cols]
+
+    z_raw = body.to_numpy(dtype=float)
+    max_val = float(np.nanmax(np.abs(z_raw))) if z_raw.size and np.isfinite(z_raw).any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+
+    z_scaled = z_raw / scale
+    z_min = float(np.nanmin(z_scaled)) if z_scaled.size and np.isfinite(z_scaled).any() else 0.0
+    z_max = float(np.nanmax(z_scaled)) if z_scaled.size and np.isfinite(z_scaled).any() else 0.0
+    z_span = z_max - z_min
+
+    grand_total = (
+        float(matrix.loc["Total", "Total"])
+        if "Total" in matrix.index and "Total" in matrix.columns
+        else float(np.nansum(z_raw))
+    )
+
+    customdata: list[list[list[str]]] = []
+    annotations: list[dict[str, object]] = []
+    for r_idx, city in enumerate(body_rows):
+        row_total = (
+            float(matrix.loc[city, "Total"])
+            if "Total" in matrix.columns
+            else float(np.nansum(z_raw[r_idx]))
+        )
+        row_meta: list[list[str]] = []
+        for c_idx, cat in enumerate(body_cols):
+            val = float(z_raw[r_idx, c_idx])
+            scaled_val = float(z_scaled[r_idx, c_idx])
+            col_total = (
+                float(matrix.loc["Total", cat])
+                if "Total" in matrix.index
+                else float(np.nansum(z_raw[:, c_idx]))
+            )
+            share_total = _format_optional_pct(
+                (val / grand_total) * 100.0 if grand_total > 0.0 else float("nan")
+            )
+            share_city = _format_optional_pct(
+                (val / row_total) * 100.0 if row_total > 0.0 else float("nan")
+            )
+            share_cat = _format_optional_pct(
+                (val / col_total) * 100.0 if col_total > 0.0 else float("nan")
+            )
+            row_meta.append([city, cat, _format_optional_mad(val), share_total, share_city, share_cat])
+
+            label_text = (
+                f"{scaled_val:,.0f}"
+                if scale == 1.0
+                else f"{scaled_val:,.1f}".rstrip("0").rstrip(".")
+            )
+            ratio = ((scaled_val - z_min) / z_span) if z_span > 0.0 else 0.0
+            annotations.append(
+                {
+                    "x": cat,
+                    "y": city,
+                    "text": f"<b>{label_text}</b>",
+                    "showarrow": False,
+                    "font": {
+                        "size": 12,
+                        "color": "#FFFFFF" if ratio >= 0.45 else ATLAS_TEXT,
+                        "family": _PLOT_FONT,
+                    },
+                }
+            )
+        customdata.append(row_meta)
+
+    colorscale = [
+        [0.0, "#F4F2FA"],
+        [0.25, "#D9D0F2"],
+        [0.6, "#9B59B6"],
+        [1.0, "#5B50A3"],
+    ]
+
+    fig = go.Figure(
+        data=go.Heatmap(
+            z=z_scaled,
+            x=body_cols,
+            y=body_rows,
+            colorscale=colorscale,
+            xgap=4,
+            ygap=4,
+            showscale=True,
+            colorbar={
+                "title": {"text": unit_label, "font": {"size": 11, "color": ATLAS_MUTED}},
+                "tickfont": {"size": 10, "color": ATLAS_MUTED},
+                "thickness": 14,
+                "len": 0.9,
+                "outlinewidth": 0,
+            },
+            customdata=customdata,
+            hovertemplate=(
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:11px;color:#737373;'>%{customdata[1]}</span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Net Revenue: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Share of Total: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Share of City: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Share of Category: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span>"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    chart_height = max(320, 145 + 54 * len(body_rows))
+    fig.update_layout(
+        title={
+            "text": (
+                f"<b>Revenue by Store City & Category ({unit_label})</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Store branch city (store_city) × category • Totals in table below • Completed orders only"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=chart_height,
+        margin={"l": 104, "r": 28, "t": 78, "b": 44},
+        hoverlabel=_TASKATI_HOVERLABEL,
+        annotations=annotations,
+        xaxis={
+            "title": None,
+            "side": "bottom",
+            "automargin": True,
+            "showgrid": False,
+            "zeroline": False,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+        yaxis={
+            "title": None,
+            "automargin": True,
+            "ticklabelstandoff": 10,
+            "autorange": "reversed",
+            "showgrid": False,
+            "zeroline": False,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+    )
+    return fig
+
+
+def render_city_category_pivot_section(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the City × Category revenue heatmap and pivot totals table."""
+    pivot_df, error_message = compute_city_category_pivot(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if pivot_df.empty:
+        with st.container(border=True, key="atlas_card_pivot_empty"):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "the city × category revenue matrix. Adjust or reset the filters "
+                "to view cross-category performance."
+            )
+        return pivot_df
+
+    fig = build_city_category_heatmap_figure(pivot_df)
+    with st.container(border=True, key="atlas_card_pivot_heatmap"):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    # Full pivot matrix WITH row totals, column totals, and grand total.
+    table_df = pivot_df.copy()
+    table_df.index = [str(idx) for idx in table_df.index]
+    table_df.columns = [str(col) for col in table_df.columns]
+
+    # Put cities in descending total order and keep "Total" row pinned last.
+    body_rows = [r for r in table_df.index if r != "Total"]
+    if "Total" in table_df.columns:
+        body_rows = sorted(body_rows, key=lambda r: (-float(table_df.loc[r, "Total"]), r))
+    ordered_rows = [*body_rows, "Total"] if "Total" in table_df.index else body_rows
+
+    body_cols = [c for c in table_df.columns if c != "Total"]
+    if "Total" in table_df.index:
+        body_cols = sorted(body_cols, key=lambda c: (-float(table_df.loc["Total", c]), c))
+    ordered_cols = [*body_cols, "Total"] if "Total" in table_df.columns else body_cols
+
+    table_df = table_df.loc[ordered_rows, ordered_cols].reset_index()
+    table_df = table_df.rename(columns={table_df.columns[0]: "store_city"})
+
+    column_config: dict[str, object] = {
+        "store_city": st.column_config.TextColumn("STORE CITY", alignment="left"),
+    }
+    for col in ordered_cols:
+        column_config[col] = st.column_config.NumberColumn(
+            col.upper(),
+            format="%.2f MAD",
+            alignment="center",
+        )
+
+    styled_pivot: pd.DataFrame | object = table_df
+    if not table_df.empty:
+        styler = table_df.style
+        data_cols = [c for c in table_df.columns if c != "store_city"]
+        if data_cols:
+            styler = styler.set_properties(subset=data_cols, **{"color": "#666666"})
+        styler = styler.set_properties(subset=["store_city"], **{"color": TASKATI_INDIGO})
+        if "Total" in table_df.columns:
+            styler = styler.set_properties(
+                subset=["Total"],
+                **{"background-color": "#F5F3FA", "color": "#1E2235"},
+            )
+        total_row_indices = table_df.index[table_df["store_city"] == "Total"].tolist()
+        if total_row_indices:
+            styler = styler.set_properties(
+                subset=pd.IndexSlice[total_row_indices, :],
+                **{"background-color": "#F5F3FA", "color": "#1E2235"},
+            )
+        styled_pivot = styler
+
+    row_px = 46
+    table_height = 42 + row_px * max(len(table_df), 1)
+
+    export_df = table_df.copy()
+    for col in ordered_cols:
+        export_df[col] = pd.to_numeric(export_df[col], errors="coerce").round(2)
+    export_df = export_df.rename(columns={"store_city": "Store City"})
+    excel_csv_bytes = (
+        "sep=;\r\n" + export_df.to_csv(index=False, sep=";", decimal=",")
+    ).encode("utf-8-sig")
+
+    with st.container(border=True, key="atlas_card_pivot_table", gap="small"):
+        st.dataframe(
+            styled_pivot,
+            width="stretch",
+            height=table_height,
+            row_height=row_px,
+            hide_index=True,
+            column_config=column_config,
+        )
+        with st.container(
+            key="atlas_pivot_table_footer",
+            horizontal=True,
+            wrap=False,
+            horizontal_alignment="left",
+            vertical_alignment="center",
+        ):
+            st.download_button(
+                label="Export CSV (Excel)",
+                data=excel_csv_bytes,
+                file_name="atlas_city_category_pivot.csv",
+                mime="text/csv",
+                key="atlas_pivot_export_csv_btn",
+                type="tertiary",
+                icon=":material/download:",
+                help="Downloads the city × category matrix with totals formatted for Excel.",
+            )
+
+    return pivot_df

@@ -24,7 +24,11 @@ from retail_bi.analytics.exceptions import (
 )
 from retail_bi.analytics.models import CURRENCY_CODE
 from retail_bi.analytics.olap import drill_down_data, rollup_data
-from retail_bi.analytics.rankings import top_products_by_revenue, top_stores_by_revenue
+from retail_bi.analytics.rankings import (
+    top_products_by_revenue,
+    top_stores_by_profit,
+    top_stores_by_revenue,
+)
 from retail_bi.analytics.trends import monthly_revenue
 from retail_bi.analytics.utils import prepare_financial_frame, safe_divide
 
@@ -102,6 +106,18 @@ _TASKATI_GRADIENT_STOPS: tuple[str, ...] = (
     TASKATI_PINK,
     TASKATI_PERIWINKLE,
 )
+
+# Consistent color mapping shared by region and store-city charts.
+_REGION_COLOR_MAP: dict[str, str] = {
+    "souss-massa": TASKATI_INDIGO,
+    "agadir": TASKATI_INDIGO,
+    "casablanca-settat": TASKATI_PINK,
+    "casablanca": TASKATI_PINK,
+    "marrakech-safi": TASKATI_ORCHID,
+    "marrakech": TASKATI_ORCHID,
+    "rabat-salé-kénitra": TASKATI_PERIWINKLE,
+    "rabat": TASKATI_PERIWINKLE,
+}
 
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
 _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
@@ -376,10 +392,6 @@ def render_revenue_trend_chart(
     warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
 ) -> pd.DataFrame:
     """Render the interactive monthly Net Revenue chart on Executive Overview."""
-    st.markdown(
-        '<p class="atlas-section-heading">Revenue Performance Over Time</p>',
-        unsafe_allow_html=True,
-    )
 
     verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
     trend_df, error_message = compute_monthly_revenue_trend(
@@ -702,10 +714,6 @@ def render_monthly_growth_chart(
     warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
 ) -> pd.DataFrame:
     """Render the interactive Monthly Revenue Growth (%) diverging bar chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Monthly Revenue Growth</p>',
-        unsafe_allow_html=True,
-    )
 
     if trend_df is None:
         verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
@@ -1012,10 +1020,6 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
 
 def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
     """Render the interactive Revenue and Gross Profit by Category bar chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Category Revenue &amp; Gross Profit</p>',
-        unsafe_allow_html=True,
-    )
 
     category_df, error_message = compute_category_revenue(df)
     if error_message:
@@ -1213,10 +1217,6 @@ def render_top_products_chart(
     n: int = 10,
 ) -> pd.DataFrame:
     """Render the interactive Top N Products by Revenue horizontal bar chart."""
-    st.markdown(
-        f'<p class="atlas-section-heading">Top {n} Products by Revenue</p>',
-        unsafe_allow_html=True,
-    )
 
     top_products_df, error_message = compute_top_products_revenue(df, n=n)
     if error_message:
@@ -1241,16 +1241,106 @@ def render_top_products_chart(
 
 def compute_store_revenue(
     df: pd.DataFrame | None,
+    *,
+    selected_region: str | None = None,
+    metric: str = "revenue",
 ) -> tuple[pd.DataFrame, str | None]:
-    """Aggregate filtered Net Revenue by store (highest first).
+    """Aggregate filtered Net Revenue or Gross Profit by region or store.
 
-    Delegates to ``retail_bi.analytics.rankings.top_stores_by_revenue()`` for
-    all stores present in the filtered dataset.
+    - When ``selected_region`` is ``None`` or ``"All Regions"`` (and ``region``
+      is available), aggregates to the **region** level using
+      ``retail_bi.analytics.olap.rollup_data()``.
+    - When a specific ``selected_region`` is provided, filters to that region
+      and ranks stores using ``top_stores_by_revenue()`` or
+      ``top_stores_by_profit()``.
     """
     if df is None or (df.empty and len(df.columns) == 0):
         return pd.DataFrame(), None
 
+    norm_metric = metric.strip().lower()
+    if norm_metric not in {"revenue", "profit"}:
+        return pd.DataFrame(), f"Unsupported store metric {metric!r}; use 'revenue' or 'profit'."
+
+    is_region_summary = (
+        not selected_region or selected_region.strip() == "All Regions"
+    ) and "region" in df.columns
+
+    if is_region_summary:
+        req = ["region", "net_revenue"]
+        if norm_metric == "profit" and "gross_profit" not in df.columns:
+            req.append("gross_profit")
+        missing_cols = [col for col in req if col not in df.columns]
+        if missing_cols:
+            return (
+                pd.DataFrame(),
+                f"Cannot build regional comparison: missing required column(s) {missing_cols}.",
+            )
+        if df.empty:
+            return pd.DataFrame(), None
+
+        try:
+            region_df = rollup_data(df, level=["region"], metric="net_revenue", aggfunc="sum")
+            if "gross_profit" in df.columns:
+                gp_df = rollup_data(df, level=["region"], metric="gross_profit", aggfunc="sum")
+                region_df = region_df.merge(gp_df, on="region", how="left")
+            if "cost" in df.columns:
+                cost_df = rollup_data(df, level=["region"], metric="cost", aggfunc="sum")
+                region_df = region_df.merge(cost_df, on="region", how="left")
+            if "order_id" in df.columns:
+                orders_df = (
+                    rollup_data(df, level=["region"], metric="order_id", aggfunc="nunique")
+                    .rename(columns={"order_id": "order_count"})
+                )
+                region_df = region_df.merge(orders_df, on="region", how="left")
+            if "store_id" in df.columns:
+                stores_df = (
+                    rollup_data(df, level=["region"], metric="store_id", aggfunc="nunique")
+                    .rename(columns={"store_id": "store_count"})
+                )
+                region_df = region_df.merge(stores_df, on="region", how="left")
+            if "quantity" in df.columns:
+                qty_df = rollup_data(df, level=["region"], metric="quantity", aggfunc="sum")
+                region_df = region_df.merge(qty_df, on="region", how="left")
+        except (SchemaValidationError, InvalidFilterError) as exc:
+            return pd.DataFrame(), str(exc)
+
+        if region_df.empty:
+            return region_df, None
+
+        if "gross_profit" in region_df.columns:
+            region_df["gross_margin_pct"] = pd.Series(
+                [
+                    safe_divide(gp, rev, scale=100.0)
+                    for gp, rev in zip(
+                        pd.to_numeric(region_df["gross_profit"], errors="coerce"),
+                        pd.to_numeric(region_df["net_revenue"], errors="coerce"),
+                        strict=True,
+                    )
+                ],
+                index=region_df.index,
+                dtype="float64",
+            )
+
+        sort_col = "gross_profit" if norm_metric == "profit" else "net_revenue"
+        ranked = region_df.sort_values(
+            by=[sort_col, "region"],
+            ascending=[False, True],
+            na_position="last",
+        ).reset_index(drop=True)
+        ranked.insert(0, "rank", range(1, len(ranked) + 1))
+
+        total_rev = float(ranked["net_revenue"].sum())
+        ranked["revenue_share_pct"] = (
+            (ranked["net_revenue"].astype(float) / total_rev) * 100.0
+            if total_rev > 0.0
+            else float("nan")
+        )
+        return ranked, None
+
+    # Store-level ranking (filtered to selected_region when specified).
     missing_cols = [col for col in _STORE_REQUIRED_COLUMNS if col not in df.columns]
+    if norm_metric == "profit" and "gross_profit" not in df.columns and "cost" not in df.columns:
+        missing_cols.append("gross_profit (or cost)")
     if missing_cols:
         return (
             pd.DataFrame(),
@@ -1260,12 +1350,22 @@ def compute_store_revenue(
     if df.empty:
         return pd.DataFrame(), None
 
-    store_count = int(df["store_id"].nunique(dropna=False))
+    scoped = df
+    if selected_region and selected_region.strip() != "All Regions" and "region" in df.columns:
+        scoped = df.loc[df["region"].astype(str) == selected_region].copy()
+
+    if scoped.empty:
+        return pd.DataFrame(), None
+
+    store_count = int(scoped["store_id"].nunique(dropna=False))
     if store_count == 0:
         return pd.DataFrame(), None
 
     try:
-        ranked = top_stores_by_revenue(df, n=store_count)
+        if norm_metric == "profit":
+            ranked = top_stores_by_profit(scoped, n=store_count)
+        else:
+            ranked = top_stores_by_revenue(scoped, n=store_count)
     except (SchemaValidationError, InvalidFilterError, ValueError) as exc:
         return pd.DataFrame(), str(exc)
 
@@ -1281,65 +1381,34 @@ def compute_store_revenue(
     return ranked, None
 
 
-def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
-    """Build a sorted Plotly bar chart of Net Revenue (MAD) by store."""
+def build_store_revenue_figure(
+    store_df: pd.DataFrame,
+    *,
+    selected_region: str | None = None,
+    metric: str = "revenue",
+) -> go.Figure:
+    """Build a sorted Plotly bar chart of Net Revenue or Gross Profit by region or store."""
+    norm_metric = metric.strip().lower()
+    is_profit = norm_metric == "profit" and "gross_profit" in store_df.columns
+    value_col = "gross_profit" if is_profit else "net_revenue"
+    metric_label = "Gross Profit" if is_profit else "Net Revenue"
+
+    is_region_level = (
+        "region" in store_df.columns
+        and "store_name" not in store_df.columns
+    )
+    label_col = "region" if is_region_level else "store_name"
+    tie_col = "region" if is_region_level else "store_id"
+
     ordered = store_df.sort_values(
-        by=["net_revenue", "store_id"],
+        by=[value_col, tie_col],
         ascending=[False, True],
         na_position="last",
     ).reset_index(drop=True)
 
-    store_names = ordered["store_name"].astype(str).tolist()
-    colors = _multi_gradient_colors(len(store_names), _TASKATI_GRADIENT_STOPS)
-
-    city_labels = (
-        ordered["store_city"].astype(str).tolist()
-        if "store_city" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    region_labels = (
-        ordered["region"].astype(str).tolist()
-        if "region" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
-    share_labels = (
-        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
-        if "revenue_share_pct" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    profit_labels = (
-        [_format_optional_mad(v) for v in ordered["gross_profit"]]
-        if "gross_profit" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    margin_labels = (
-        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
-        if "gross_margin_pct" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    order_labels = (
-        [_format_optional_count(v) for v in ordered["order_count"]]
-        if "order_count" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-
-    customdata = list(
-        zip(
-            store_names,
-            city_labels,
-            region_labels,
-            rev_labels,
-            share_labels,
-            profit_labels,
-            margin_labels,
-            order_labels,
-            strict=True,
-        )
-    )
-
-    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
-    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    labels = ordered[label_col].astype(str).tolist()
+    numeric_val = pd.to_numeric(ordered[value_col], errors="coerce")
+    max_val = float(numeric_val.abs().max()) if numeric_val.notna().any() else 0.0
     if max_val >= 1_000_000:
         scale = 1_000_000.0
         unit_label = f"Millions {CURRENCY_CODE}"
@@ -1353,12 +1422,77 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
         unit_label = CURRENCY_CODE
         tick_format = ",.0f"
 
+    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    extra_labels = (
+        [_format_optional_count(v) for v in ordered["store_count"]]
+        if is_region_level and "store_count" in ordered.columns
+        else (
+            ordered["store_city"].astype(str).tolist()
+            if (not is_region_level and "store_city" in ordered.columns)
+            else ["N/A"] * len(ordered)
+        )
+    )
+    extra_title = "Active Stores" if is_region_level else "City"
+    counterpart_title = "Net Revenue" if is_profit else "Gross Profit"
+    counterpart_labels = rev_labels if is_profit else profit_labels
+
+    customdata = list(
+        zip(
+            labels,
+            extra_labels,
+            counterpart_labels,
+            share_labels,
+            margin_labels,
+            order_labels,
+            strict=True,
+        )
+    )
+
+    bar_colors = [
+        _REGION_COLOR_MAP.get(label.strip().casefold(), TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+        for idx, label in enumerate(labels)
+    ]
+
+    numeric_margin = (
+        pd.to_numeric(ordered["gross_margin_pct"], errors="coerce")
+        if "gross_margin_pct" in ordered.columns
+        else pd.Series(dtype="float64")
+    )
+    has_margin = bool(
+        "gross_margin_pct" in ordered.columns and numeric_margin.notna().any()
+    )
+    scaled_val = numeric_val / scale
+    max_scaled = float(scaled_val.max()) if scaled_val.notna().any() else 0.0
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
-            x=store_names,
-            y=numeric_rev / scale,
-            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            name=metric_label,
+            x=labels,
+            y=scaled_val,
+            yaxis="y",
+            showlegend=False,
+            marker={"color": bar_colors, "cornerradius": 8, "line": {"width": 0}},
             text=[
                 ""
                 if pd.isna(v)
@@ -1367,95 +1501,360 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
                     if scale == 1.0
                     else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
                 )
-                for v in numeric_rev
+                for v in numeric_val
             ],
-            textposition="outside",
-            textfont={"size": 11, "color": ATLAS_MUTED},
+            textposition="inside" if has_margin else "outside",
+            insidetextanchor="middle",
+            textfont={"size": 12 if has_margin else 11, "color": "#FFFFFF" if has_margin else ATLAS_MUTED},
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "City: %{customdata[1]} (%{customdata[2]})<br>"
-                "Net Revenue: <b>%{customdata[3]}</b><br>"
-                "Share of Revenue: %{customdata[4]}<br>"
-                "Gross Profit: %{customdata[5]}<br>"
-                "Gross Margin: %{customdata[6]}<br>"
-                "Orders: %{customdata[7]}"
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                f"<span style='font-size:11px;color:#666666;'>{extra_title}: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                f"<span style='font-size:11px;color:#666666;'>{counterpart_title}: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span>"
                 "<extra></extra>"
             ),
         )
     )
 
-    tick_angle = -25 if len(store_names) > 5 else 0
+    layout_yaxis2: dict[str, object] | None = None
+    if has_margin:
+        fig.add_trace(
+            go.Scatter(
+                name="Gross Margin (%)",
+                x=labels,
+                y=numeric_margin,
+                yaxis="y2",
+                mode="lines+markers+text",
+                line={"color": "#E11D48", "width": 2.4},
+                marker={
+                    "size": 9,
+                    "color": "#E11D48",
+                    "line": {"color": "#FFFFFF", "width": 2},
+                },
+                text=["" if pd.isna(v) else f"{float(v):.2f}%" for v in numeric_margin],
+                textposition="top center",
+                textfont={"size": 11, "color": "#E11D48"},
+                cliponaxis=False,
+                customdata=customdata,
+                hovertemplate=(
+                    f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                    "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                    f"<span style='font-size:11px;color:#666666;'>{extra_title}: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                    f"<span style='font-size:11px;color:#666666;'>{counterpart_title}: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span>"
+                    "<extra></extra>"
+                ),
+            )
+        )
+        m_min = float(numeric_margin.min())
+        m_max = float(numeric_margin.max())
+        m_span = max(m_max - m_min, 0.8)
+        layout_yaxis2 = {
+            "title": None,
+            "overlaying": "y",
+            "side": "right",
+            "range": [m_min - m_span * 1.9, m_max + m_span * 0.45],
+            "ticksuffix": "%",
+            "tickformat": ".1f",
+            "showgrid": False,
+            "zeroline": False,
+            "tickfont": {"color": "#E11D48", "size": 11},
+        }
 
-    fig.update_layout(
-        title={
+    margin_suffix = " & Gross Margin" if has_margin else ""
+    if is_region_level:
+        title_main = f"{metric_label}{margin_suffix} by Region ({unit_label})"
+        subtitle = "Drill-down level: Region • Pick a region above to inspect its stores"
+    elif selected_region and selected_region != "All Regions":
+        title_main = f"{metric_label}{margin_suffix} by Store in {selected_region} ({unit_label})"
+        subtitle = f"Drill-down level: Store ({len(ordered)} stores) • Sorted highest to lowest"
+    else:
+        title_main = f"{metric_label}{margin_suffix} by Store ({unit_label})"
+        subtitle = "Sorted highest to lowest • Completed orders only"
+
+    tick_angle = -25 if len(labels) > 5 else 0
+
+    layout_kwargs: dict[str, object] = {
+        "title": {
             "text": (
-                f"<b>Revenue by Store ({unit_label})</b>"
-                "<br><span style='font-size:12px;color:#666666;'>"
-                "Sorted highest to lowest net revenue • Completed orders only"
-                "</span>"
+                f"<b>{title_main}</b>"
+                f"<br><span style='font-size:12px;color:#666666;'>{subtitle}</span>"
             ),
             "x": 0.01,
             "xanchor": "left",
             "font": {"size": 17, "color": ATLAS_NAVY},
         },
-        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        height=420,
-        margin={"l": 48, "r": 24, "t": 78, "b": 72},
-        hoverlabel=_TASKATI_HOVERLABEL,
-        showlegend=False,
-        xaxis={
+        "font": {"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        "paper_bgcolor": "#FFFFFF",
+        "plot_bgcolor": "#FFFFFF",
+        "height": 420,
+        "margin": {"l": 48, "r": 52 if has_margin else 24, "t": 78, "b": 60 if tick_angle else 48},
+        "hoverlabel": _TASKATI_HOVERLABEL,
+        "showlegend": has_margin,
+        "legend": {
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"size": 12, "color": ATLAS_TEXT},
+        },
+        "xaxis": {
             "title": None,
             "automargin": True,
             "categoryorder": "array",
-            "categoryarray": store_names,
+            "categoryarray": labels,
             "tickangle": tick_angle,
             "showgrid": False,
             "linecolor": ATLAS_GRID,
-            "tickfont": {"color": ATLAS_TEXT, "size": 11},
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
         },
-        yaxis={
+        "yaxis": {
             "title": None,
             "automargin": True,
             "tickformat": tick_format,
             "ticklabelstandoff": 10,
+            "range": [0.0, max_scaled * 1.45] if (has_margin and max_scaled > 0.0) else None,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
-            "zerolinecolor": ATLAS_GRID,
+            "zeroline": True,
+            "zerolinecolor": "#D5D9E8",
+            "zerolinewidth": 1,
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
-    )
+    }
+    if layout_yaxis2 is not None:
+        layout_kwargs["yaxis2"] = layout_yaxis2
+
+    fig.update_layout(**layout_kwargs)
     return fig
 
 
 def render_store_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
-    """Render the interactive Revenue by Store bar chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Store Revenue Comparison</p>',
-        unsafe_allow_html=True,
-    )
-
-    store_df, error_message = compute_store_revenue(df)
-    if error_message:
-        st.error(error_message)
-        return pd.DataFrame()
-
-    if store_df.empty:
+    """Render the Region-to-Store comparison card (metric toggle + chart + table)."""
+    if df is None or (df.empty and len(df.columns) == 0):
         with st.container(border=True, key="atlas_card_store_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
-                "revenue by store. Adjust or reset the filters to view store "
-                "performance."
+                "regional or store performance. Adjust or reset the filters to "
+                "view store rankings."
             )
-        return store_df
+        return pd.DataFrame()
 
-    fig = build_store_revenue_figure(store_df)
-    with st.container(border=True, key="atlas_card_store"):
+    if df.empty:
+        with st.container(border=True, key="atlas_card_store_empty"):
+            st.info(
+                "No records match the currently selected filters. Adjust or reset "
+                "the filters to explore regional and store performance."
+            )
+        return pd.DataFrame()
+
+    has_region = "region" in df.columns
+    available_regions = (
+        sorted(df["region"].dropna().astype(str).unique().tolist())
+        if has_region
+        else []
+    )
+    region_options = ["All Regions", *available_regions] if len(available_regions) > 1 else available_regions
+
+    region_key = "atlas_store_drilldown_region"
+    if has_region:
+        if len(available_regions) == 1:
+            st.session_state[region_key] = available_regions[0]
+        elif st.session_state.get(region_key) not in region_options:
+            st.session_state[region_key] = "All Regions"
+
+    metric_key = "atlas_store_drilldown_metric"
+    if st.session_state.get(metric_key) not in {"Net Revenue", "Gross Profit"}:
+        st.session_state[metric_key] = "Net Revenue"
+
+    with st.container(border=True, key="atlas_card_store", gap="xxsmall"):
+        region_col, metric_col = st.columns([1.6, 1.4], vertical_alignment="bottom")
+        with region_col:
+            if has_region and region_options:
+                selected_region = st.selectbox(
+                    "Select region to drill down",
+                    options=region_options,
+                    key=region_key,
+                    help=(
+                        "Choose 'All Regions' for the regional overview, or pick a "
+                        "region to inspect its individual stores."
+                    ),
+                )
+            else:
+                selected_region = None
+        with metric_col:
+            selected_metric_label = st.segmented_control(
+                "Metric",
+                options=["Net Revenue", "Gross Profit"],
+                selection_mode="single",
+                key=metric_key,
+                width="stretch",
+            )
+            if not selected_metric_label:
+                selected_metric_label = "Net Revenue"
+
+        metric_param = "profit" if selected_metric_label == "Gross Profit" else "revenue"
+        store_df, error_message = compute_store_revenue(
+            df,
+            selected_region=selected_region,
+            metric=metric_param,
+        )
+        if error_message:
+            st.error(error_message)
+            return pd.DataFrame()
+
+        if store_df.empty:
+            st.info("No sales data available for the selected region and active filters.")
+            return store_df
+
+        fig = build_store_revenue_figure(
+            store_df,
+            selected_region=selected_region,
+            metric=metric_param,
+        )
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    is_region_level = "region" in store_df.columns and "store_name" not in store_df.columns
+    id_col = "region" if is_region_level else "store_id"
+
+    display_cols = ["region"] if is_region_level else ["store_id", "store_name"]
+    if not is_region_level and "store_city" in store_df.columns:
+        display_cols.append("store_city")
+    for col in (
+        "net_revenue",
+        "cost",
+        "gross_profit",
+        "gross_margin_pct",
+        "revenue_share_pct",
+        "store_count" if is_region_level else "quantity",
+        "order_count",
+    ):
+        if col in store_df.columns:
+            display_cols.append(col)
+
+    column_config: dict[str, object] = {
+        "region": st.column_config.TextColumn("REGION", alignment="left"),
+        "store_id": st.column_config.TextColumn("STORE ID", alignment="left"),
+        "store_name": st.column_config.TextColumn("STORE", alignment="center"),
+        "store_city": st.column_config.TextColumn("CITY", alignment="center"),
+        "net_revenue": st.column_config.NumberColumn(
+            "NET REVENUE", format="%.2f MAD", alignment="center"
+        ),
+        "cost": st.column_config.NumberColumn("COGS", format="%.2f MAD", alignment="center"),
+        "gross_profit": st.column_config.NumberColumn(
+            "GROSS PROFIT", format="%.2f MAD", alignment="center"
+        ),
+        "gross_margin_pct": st.column_config.NumberColumn(
+            "GROSS MARGIN", format="%.2f%%", alignment="center"
+        ),
+        "revenue_share_pct": st.column_config.NumberColumn(
+            "REVENUE SHARE" if is_region_level else "REGION SHARE",
+            format="%.2f%%",
+            alignment="center",
+        ),
+        "store_count": st.column_config.NumberColumn("STORES", format="%d", alignment="center"),
+        "quantity": st.column_config.NumberColumn("UNITS SOLD", format="%d", alignment="center"),
+        "order_count": st.column_config.NumberColumn("ORDERS", format="%d", alignment="center"),
+    }
+
+    table_df = store_df[display_cols].copy()
+    styled_table: pd.DataFrame | object = table_df
+    if not table_df.empty:
+        styler = table_df.style
+        body_cols = [c for c in table_df.columns if c not in (id_col, "gross_margin_pct")]
+        if body_cols:
+            styler = styler.set_properties(subset=body_cols, **{"color": "#666666"})
+        styler = styler.set_properties(subset=[id_col], **{"color": TASKATI_INDIGO})
+        if "gross_margin_pct" in table_df.columns:
+            valid_margins = pd.to_numeric(table_df["gross_margin_pct"], errors="coerce").dropna()
+            median_margin = float(valid_margins.median()) if not valid_margins.empty else 0.0
+
+            def _store_margin_style(val: object) -> str:
+                if pd.isna(val):
+                    return "color: #8A90A2;"
+                num = float(val)
+                if num < 10.0:
+                    return "background-color: #FEF2F2; color: #B42318;"
+                if num < median_margin:
+                    return "background-color: #FFFBEB; color: #B45309;"
+                return "background-color: #ECFDF3; color: #067647;"
+
+            styler = styler.map(_store_margin_style, subset=["gross_margin_pct"])
+        styled_table = styler
+
+    row_px = 46
+    table_height = 42 + row_px * max(len(table_df), 1)
+
+    export_df = table_df.copy()
+    for col in ("net_revenue", "cost", "gross_profit", "gross_margin_pct", "revenue_share_pct"):
+        if col in export_df.columns:
+            export_df[col] = pd.to_numeric(export_df[col], errors="coerce").round(2)
+    export_df = export_df.rename(
+        columns={
+            "region": "Region",
+            "store_id": "Store ID",
+            "store_name": "Store",
+            "store_city": "City",
+            "net_revenue": "Net Revenue (MAD)",
+            "cost": "COGS (MAD)",
+            "gross_profit": "Gross Profit (MAD)",
+            "gross_margin_pct": "Gross Margin (%)",
+            "revenue_share_pct": "Revenue Share (%)" if is_region_level else "Region Share (%)",
+            "store_count": "Stores",
+            "quantity": "Units Sold",
+            "order_count": "Orders",
+        }
+    )
+    excel_csv_bytes = (
+        "sep=;\r\n" + export_df.to_csv(index=False, sep=";", decimal=",")
+    ).encode("utf-8-sig")
+    export_slug = (
+        str(selected_region).lower().replace(" ", "_")
+        if (selected_region and selected_region != "All Regions")
+        else "regions"
+    )
+
+    with st.container(border=True, key="atlas_card_store_table", gap="small"):
+        st.dataframe(
+            styled_table,
+            width="stretch",
+            height=table_height,
+            row_height=row_px,
+            hide_index=True,
+            column_config={k: v for k, v in column_config.items() if k in display_cols},
+        )
+        with st.container(
+            key="atlas_store_table_footer",
+            horizontal=True,
+            wrap=False,
+            horizontal_alignment="left",
+            vertical_alignment="center",
+        ):
+            st.download_button(
+                label="Export CSV (Excel)",
+                data=excel_csv_bytes,
+                file_name=f"atlas_store_{export_slug}_{metric_param}.csv",
+                mime="text/csv",
+                key="atlas_store_export_csv_btn",
+                type="tertiary",
+                icon=":material/download:",
+                help="Downloads all rows formatted for Excel with separate columns and rounded decimals.",
+            )
 
     return store_df
 
@@ -1530,7 +1929,7 @@ def compute_store_city_revenue(
 
 
 def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
-    """Build a sorted Plotly bar chart of Net Revenue (MAD) by ``store_city``."""
+    """Build a combo chart of Net Revenue bars and Gross Margin (%) line by ``store_city``."""
     ordered = city_df.sort_values(
         by=["net_revenue", "store_city"],
         ascending=[False, True],
@@ -1538,7 +1937,20 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     cities = ordered["store_city"].astype(str).tolist()
-    colors = _multi_gradient_colors(len(cities), _TASKATI_GRADIENT_STOPS)
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    numeric_margin = (
+        pd.to_numeric(ordered["gross_margin_pct"], errors="coerce")
+        if "gross_margin_pct" in ordered.columns
+        else pd.Series(dtype="float64")
+    )
+    has_margin = bool(
+        "gross_margin_pct" in ordered.columns and numeric_margin.notna().any()
+    )
+
+    colors = [
+        _REGION_COLOR_MAP.get(city.strip().casefold(), TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+        for idx, city in enumerate(cities)
+    ]
 
     rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     share_labels = (
@@ -1580,7 +1992,6 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
         )
     )
 
-    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
     max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
     if max_val >= 1_000_000:
         scale = 1_000_000.0
@@ -1595,11 +2006,16 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
         unit_label = CURRENCY_CODE
         tick_format = ",.0f"
 
+    scaled_rev = numeric_rev / scale
+    max_scaled = float(scaled_rev.max()) if scaled_rev.notna().any() else 0.0
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
+            name="Net Revenue",
             x=cities,
-            y=numeric_rev / scale,
+            y=scaled_rev,
+            yaxis="y",
             marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
             text=[
                 ""
@@ -1611,43 +2027,111 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
                 )
                 for v in numeric_rev
             ],
-            textposition="outside",
-            textfont={"size": 11, "color": ATLAS_MUTED},
+            textposition="inside" if has_margin else "outside",
+            insidetextanchor="middle",
+            textfont={"size": 12 if has_margin else 11, "color": "#FFFFFF" if has_margin else ATLAS_MUTED},
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Net Revenue: <b>%{customdata[1]}</b><br>"
-                "Share of Revenue: %{customdata[2]}<br>"
-                "Gross Profit: %{customdata[3]}<br>"
-                "Gross Margin: %{customdata[4]}<br>"
-                "Orders: %{customdata[5]}<br>"
-                "Active Stores: %{customdata[6]}"
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Active Stores: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[6]}</b></span>"
                 "<extra></extra>"
             ),
         )
     )
 
-    fig.update_layout(
-        title={
-            "text": (
-                f"<b>Revenue by Store City ({unit_label})</b>"
-                "<br><span style='font-size:12px;color:#666666;'>"
-                "Grouped by store branch city (store_city) • Sorted highest to lowest"
-                "</span>"
-            ),
+    layout_yaxis2: dict[str, object] | None = None
+    if has_margin:
+        fig.add_trace(
+            go.Scatter(
+                name="Gross Margin (%)",
+                x=cities,
+                y=numeric_margin,
+                yaxis="y2",
+                mode="lines+markers+text",
+                line={"color": "#E11D48", "width": 2.4},
+                marker={
+                    "size": 9,
+                    "color": "#E11D48",
+                    "line": {"color": "#FFFFFF", "width": 2},
+                },
+                text=["" if pd.isna(v) else f"{float(v):.2f}%" for v in numeric_margin],
+                textposition="top center",
+                textfont={"size": 11, "color": "#E11D48"},
+                cliponaxis=False,
+                customdata=customdata,
+                hovertemplate=(
+                    f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                    "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Net Revenue: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Active Stores: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[6]}</b></span>"
+                    "<extra></extra>"
+                ),
+            )
+        )
+        m_min = float(numeric_margin.min())
+        m_max = float(numeric_margin.max())
+        m_span = max(m_max - m_min, 0.8)
+        # Position the margin line cleanly in the upper band above the revenue bars.
+        layout_yaxis2 = {
+            "title": None,
+            "overlaying": "y",
+            "side": "right",
+            "range": [m_min - m_span * 1.9, m_max + m_span * 0.45],
+            "ticksuffix": "%",
+            "tickformat": ".1f",
+            "showgrid": False,
+            "zeroline": False,
+            "tickfont": {"color": "#E11D48", "size": 11},
+        }
+
+    title_text = (
+        f"<b>Revenue and Gross Margin by Store City ({unit_label})</b>"
+        "<br><span style='font-size:12px;color:#666666;'>"
+        "Store branch city (store_city) • Sorted by net revenue • Completed orders only"
+        "</span>"
+        if has_margin
+        else f"<b>Revenue by Store City ({unit_label})</b>"
+        "<br><span style='font-size:12px;color:#666666;'>"
+        "Grouped by store branch city (store_city) • Sorted highest to lowest"
+        "</span>"
+    )
+
+    layout_kwargs: dict[str, object] = {
+        "title": {
+            "text": title_text,
             "x": 0.01,
             "xanchor": "left",
             "font": {"size": 17, "color": ATLAS_NAVY},
         },
-        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
-        paper_bgcolor="#FFFFFF",
-        plot_bgcolor="#FFFFFF",
-        height=400,
-        margin={"l": 48, "r": 24, "t": 78, "b": 54},
-        hoverlabel=_TASKATI_HOVERLABEL,
-        showlegend=False,
-        xaxis={
+        "font": {"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        "paper_bgcolor": "#FFFFFF",
+        "plot_bgcolor": "#FFFFFF",
+        "height": 420,
+        "margin": {"l": 48, "r": 52 if has_margin else 24, "t": 84, "b": 54},
+        "hoverlabel": _TASKATI_HOVERLABEL,
+        "showlegend": has_margin,
+        "legend": {
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"size": 12, "color": ATLAS_TEXT},
+        },
+        "xaxis": {
             "title": None,
             "automargin": True,
             "categoryorder": "array",
@@ -1656,27 +2140,28 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
             "linecolor": ATLAS_GRID,
             "tickfont": {"color": ATLAS_TEXT, "size": 12},
         },
-        yaxis={
+        "yaxis": {
             "title": None,
             "automargin": True,
             "tickformat": tick_format,
             "ticklabelstandoff": 10,
+            "range": [0.0, max_scaled * 1.45] if (has_margin and max_scaled > 0.0) else None,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
             "zerolinecolor": ATLAS_GRID,
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
-    )
+    }
+    if layout_yaxis2 is not None:
+        layout_kwargs["yaxis2"] = layout_yaxis2
+
+    fig.update_layout(**layout_kwargs)
     return fig
 
 
 def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
     """Render the interactive Revenue by Store City bar chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Store City Revenue Comparison</p>',
-        unsafe_allow_html=True,
-    )
 
     city_df, error_message = compute_store_city_revenue(df)
     if error_message:
@@ -1963,10 +2448,6 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
 
 def render_customer_segment_chart(df: pd.DataFrame | None) -> pd.DataFrame:
     """Render the interactive Revenue by Customer Segment bar chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Customer Segment Revenue</p>',
-        unsafe_allow_html=True,
-    )
 
     segment_df, error_message = compute_customer_segment_revenue(df)
     if error_message:
@@ -2275,10 +2756,6 @@ def render_top_customers_chart(
     n: int = 10,
 ) -> pd.DataFrame:
     """Render the interactive Top N Customers by Revenue horizontal bar chart."""
-    st.markdown(
-        f'<p class="atlas-section-heading">Top {n} Customers by Revenue</p>',
-        unsafe_allow_html=True,
-    )
 
     top_customers_df, error_message = compute_top_customers_revenue(df, n=n)
     if error_message:
@@ -2559,10 +3036,6 @@ def build_quantity_margin_figure(products_df: pd.DataFrame) -> go.Figure:
 
 def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
     """Render the interactive Quantity vs. Margin bubble scatter chart."""
-    st.markdown(
-        '<p class="atlas-section-heading">Quantity vs. Margin Analysis</p>',
-        unsafe_allow_html=True,
-    )
 
     products_df, error_message = compute_product_quantity_margin(df)
     if error_message:
@@ -2904,10 +3377,6 @@ def build_category_drilldown_figure(
 
 def render_category_drilldown_section(df: pd.DataFrame | None) -> pd.DataFrame:
     """Render the interactive Category-to-Product drill-down selector, chart, and table."""
-    st.markdown(
-        '<p class="atlas-section-heading">Category-to-Product Drill-Down</p>',
-        unsafe_allow_html=True,
-    )
 
     if df is None or (df.empty and len(df.columns) == 0):
         with st.container(border=True, key="atlas_card_drilldown_nodata"):

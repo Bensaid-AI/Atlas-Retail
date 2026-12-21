@@ -60,7 +60,7 @@ header.stAppHeader {
 }
 
 [data-testid="stToolbar"],
-[data-testid="stToolbar"] > div {
+[data-testid="stToolbar"]>div {
     height: 100% !important;
     display: flex !important;
     align-items: center !important;
@@ -107,7 +107,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     background-color: var(--geist-border);
 }
 
-.st-key-atlas_navbar_title > *,
+.st-key-atlas_navbar_title>*,
 .st-key-atlas_navbar_title [data-testid="stElementContainer"],
 .st-key-atlas_navbar_title [data-testid="stMarkdown"],
 .st-key-atlas_navbar_title [data-testid="stMarkdownContainer"],
@@ -190,7 +190,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
 /* Main content spacing & max width balance */
 .main .block-container,
 [data-testid="stMainBlockContainer"] {
-    padding-top: 8.5rem;
+    padding-top: 7.9rem;
     padding-bottom: 3rem;
     padding-left: 2.5rem;
     padding-right: 2.5rem;
@@ -205,7 +205,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
 /* Tighten top spacing above KPI cards on Executive Overview (desktop) */
 @media (min-width: 769px) {
     [data-testid="stMainBlockContainer"]:has(.atlas-kpi-section) {
-        padding-top: 8.1rem;
+        padding-top: 7.9rem;
     }
 }
 
@@ -232,7 +232,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
 }
 
 /* Normalize Streamlit wrappers inside the right navbar */
-.st-key-atlas_top_navbar > *,
+.st-key-atlas_top_navbar>*,
 .st-key-atlas_top_navbar [data-testid="stElementContainer"],
 .st-key-atlas_top_navbar [data-testid="stMarkdown"],
 .st-key-atlas_top_navbar [data-testid="stMarkdownContainer"],
@@ -418,7 +418,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     margin: 0 !important;
 }
 
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"]>div {
     min-height: 2rem !important;
     padding: 0.1rem 0.25rem !important;
     background-color: var(--geist-bg) !important;
@@ -429,8 +429,8 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     transition: border-color 0.14s ease, background-color 0.14s ease !important;
 }
 
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div:hover,
-.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within {
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"]>div:hover,
+.st-key-atlas_inline_filters [data-testid="stMultiSelect"] [data-baseweb="select"]>div:focus-within {
     border-color: var(--geist-border-strong) !important;
     background-color: var(--geist-surface) !important;
 }
@@ -555,7 +555,7 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
 }
 
 /* Global input & button Geist radius polish */
-[data-baseweb="select"] > div,
+[data-baseweb="select"]>div,
 [data-testid="stDateInput"] input {
     border-radius: 6px !important;
     border-color: var(--geist-border) !important;
@@ -573,7 +573,7 @@ section[data-testid="stSidebar"][data-collapsed="false"] {
     max-width: 18.75rem !important;
 }
 
-section[data-testid="stSidebar"] > div:first-child {
+section[data-testid="stSidebar"]>div:first-child {
     background-color: var(--geist-surface);
 }
 
@@ -702,7 +702,7 @@ section[data-testid="stSidebar"] [data-testid="stDateInput"] input {
     border-radius: 6px;
 }
 
-section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"] > div {
+section[data-testid="stSidebar"] [data-testid="stMultiSelect"] [data-baseweb="select"]>div {
     background-color: var(--geist-bg) !important;
     color: var(--geist-foreground) !important;
     border-radius: 6px;
@@ -877,17 +877,20 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     box-shadow: var(--geist-shadow-sm) !important;
 }
 
-[class*="st-key-atlas_card_"] [data-baseweb="select"] > div {
+[class*="st-key-atlas_card_"] [data-baseweb="select"]>div {
     background-color: #FFFFFF !important;
 }
 
-.st-key-atlas_card_drilldown [data-testid="stSelectbox"] {
+.st-key-atlas_card_drilldown [data-testid="stSelectbox"],
+.st-key-atlas_card_store [data-testid="stSelectbox"] {
     margin-bottom: 0 !important;
 }
 
-/* Clean borderless SaaS table card framing for drill-down table */
+/* Clean borderless SaaS table card framing for drill-down & store tables */
 .st-key-atlas_card_drilldown_table [data-testid="stDataFrame"],
-.st-key-atlas_card_drilldown_table [data-testid="stDataFrame"] > div {
+.st-key-atlas_card_drilldown_table [data-testid="stDataFrame"] > div,
+.st-key-atlas_card_store_table [data-testid="stDataFrame"],
+.st-key-atlas_card_store_table [data-testid="stDataFrame"] > div {
     border: none !important;
     border-radius: 6px !important;
     background-color: #FFFFFF !important;
@@ -895,12 +898,17 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 /* Geist-style footer bar: Export CSV on left, pagination on right */
-.st-key-atlas_drilldown_pagination {
+.st-key-atlas_drilldown_pagination,
+.st-key-atlas_store_table_footer {
     border-top: 1px solid var(--geist-border) !important;
     margin-top: 0.35rem !important;
     padding-top: 0.7rem !important;
     width: 100% !important;
     justify-content: space-between !important;
+}
+
+.st-key-atlas_store_table_footer {
+    justify-content: flex-start !important;
 }
 
 .st-key-atlas_drilldown_page_controls {
@@ -909,18 +917,27 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     justify-content: flex-end !important;
 }
 
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] {
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"],
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] {
     width: auto !important;
     flex: 0 0 auto !important;
 }
 
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button {
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button,
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button {
     border: 1px solid var(--geist-border) !important;
     background-color: var(--geist-surface) !important;
     padding: 0 0.75rem !important;
+    height: 2.1rem !important;
+    min-height: 2.1rem !important;
+    border-radius: 7px !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    color: var(--geist-foreground) !important;
 }
 
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:hover {
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:hover,
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button:hover {
     background-color: var(--geist-surface-subtle) !important;
     border-color: var(--geist-border-strong) !important;
 }
@@ -982,7 +999,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 /* Rounded corners, subtle border & soft elevation on Plotly hover cards (Geist popover look) */
-.js-plotly-plot .hoverlayer .hovertext > path {
+.js-plotly-plot .hoverlayer .hovertext>path {
     stroke: #FFFFFF;
     stroke-width: 12px;
     stroke-linejoin: round;
@@ -992,18 +1009,14 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 /* Vertical gradient fade on Plotly bars: clear/light at bottom, darker at top */
 .js-plotly-plot .barlayer .trace.bars g.point path {
-    -webkit-mask-image: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.22) 0%,
-        rgba(0, 0, 0, 0.68) 55%,
-        rgba(0, 0, 0, 1) 100%
-    );
-    mask-image: linear-gradient(
-        to top,
-        rgba(0, 0, 0, 0.22) 0%,
-        rgba(0, 0, 0, 0.68) 55%,
-        rgba(0, 0, 0, 1) 100%
-    );
+    -webkit-mask-image: linear-gradient(to top,
+            rgba(0, 0, 0, 0.22) 0%,
+            rgba(0, 0, 0, 0.68) 55%,
+            rgba(0, 0, 0, 1) 100%);
+    mask-image: linear-gradient(to top,
+            rgba(0, 0, 0, 0.22) 0%,
+            rgba(0, 0, 0, 0.68) 55%,
+            rgba(0, 0, 0, 1) 100%);
     mask-mode: alpha;
 }
 
@@ -1203,6 +1216,7 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 @media (max-width: 768px) {
+
     .st-key-atlas_navbar_title,
     body:has(section[data-testid="stSidebar"][data-collapsed="false"]) .st-key-atlas_navbar_title,
     body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_navbar_title {

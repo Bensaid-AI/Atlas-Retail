@@ -68,3 +68,6 @@ python -m pytest tests/test_extract.py -v
 
 Expected result: `7 passed`.
 
+## 7. Run  the Streamlit dashboard: 
+
+.\.venv\Scripts\streamlit.exe run dashboard/app.py

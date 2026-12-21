@@ -21,7 +21,6 @@ from dashboard.components.filters import render_global_filters  # noqa: E402
 from dashboard.components.layout import (  # noqa: E402
     load_styles,
     render_navbar_title,
-    render_sidebar_footer,
     render_top_navbar,
 )
 
@@ -103,7 +102,6 @@ def main() -> None:
     )
     render_top_navbar()
     render_global_filters()
-    render_sidebar_footer()
     navigation.run()
 
 

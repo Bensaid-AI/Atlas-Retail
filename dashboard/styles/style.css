@@ -767,6 +767,10 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     gap: 1rem;
 }
 
+.atlas-kpi-grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .atlas-kpi-card {
     background-color: var(--geist-surface);
     border: 1px solid var(--geist-border);
@@ -886,21 +890,30 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     margin-bottom: 0 !important;
 }
 
-/* Clean borderless SaaS table card framing for drill-down, store & pivot tables */
+/* Clean borderless SaaS table card framing for all dashboard tables */
 .st-key-atlas_card_drilldown_table [data-testid="stDataFrame"],
 .st-key-atlas_card_drilldown_table [data-testid="stDataFrame"]>div,
 .st-key-atlas_card_store_table [data-testid="stDataFrame"],
-.st-key-atlas_card_store_table [data-testid="stDataFrame"] > div,
+.st-key-atlas_card_store_table [data-testid="stDataFrame"]>div,
 .st-key-atlas_card_pivot_table [data-testid="stDataFrame"],
-.st-key-atlas_card_pivot_table [data-testid="stDataFrame"] > div {
+.st-key-atlas_card_pivot_table [data-testid="stDataFrame"]>div,
+.st-key-atlas_card_dq_reconciliation [data-testid="stDataFrame"],
+.st-key-atlas_card_dq_reconciliation [data-testid="stDataFrame"]>div,
+.st-key-atlas_card_dq_checks [data-testid="stDataFrame"],
+.st-key-atlas_card_dq_checks [data-testid="stDataFrame"]>div,
+.st-key-atlas_card_dq_rejection_reasons [data-testid="stDataFrame"],
+.st-key-atlas_card_dq_rejection_reasons [data-testid="stDataFrame"]>div,
+.st-key-atlas_card_dq_transactions [data-testid="stDataFrame"],
+.st-key-atlas_card_dq_transactions [data-testid="stDataFrame"]>div {
     border: none !important;
     border-radius: 6px !important;
     background-color: #FFFFFF !important;
     box-shadow: none !important;
 }
 
-/* Geist-style footer bar: Export CSV on left, pagination on right */
+/* Geist-style footer bar: Export CSV / info on left, pagination on right */
 .st-key-atlas_drilldown_pagination,
+.st-key-atlas_dq_tx_pagination,
 .st-key-atlas_store_table_footer,
 .st-key-atlas_pivot_table_footer {
     border-top: 1px solid var(--geist-border) !important;
@@ -915,51 +928,29 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     justify-content: flex-start !important;
 }
 
-.st-key-atlas_drilldown_page_controls {
+.st-key-atlas_drilldown_page_controls,
+.st-key-atlas_dq_tx_page_controls {
     width: auto !important;
     flex: 0 0 auto !important;
     justify-content: flex-end !important;
 }
 
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"],
-.st-key-atlas_store_table_footer [data-testid="stDownloadButton"],
-.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] {
-    width: auto !important;
-    flex: 0 0 auto !important;
-}
-
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button,
-.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button,
-.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button {
-    border: 1px solid var(--geist-border) !important;
-    background-color: var(--geist-surface) !important;
-    padding: 0 0.75rem !important;
-    height: 2.1rem !important;
-    min-height: 2.1rem !important;
-    border-radius: 7px !important;
-    font-size: 0.85rem !important;
-    font-weight: 500 !important;
-    color: var(--geist-foreground) !important;
-}
-
-.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:hover,
-.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button:hover,
-.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button:hover {
-    background-color: var(--geist-surface-subtle) !important;
-    border-color: var(--geist-border-strong) !important;
-}
-
 .st-key-atlas_drilldown_pagination [data-testid="stButton"],
 .st-key-atlas_drilldown_pagination [data-testid="stMarkdown"],
 .st-key-atlas_drilldown_pagination [data-testid="stMarkdownContainer"],
-.st-key-atlas_drilldown_pagination [data-testid="stMarkdownContainer"] p {
+.st-key-atlas_drilldown_pagination [data-testid="stMarkdownContainer"] p,
+.st-key-atlas_dq_tx_pagination [data-testid="stButton"],
+.st-key-atlas_dq_tx_pagination [data-testid="stMarkdown"],
+.st-key-atlas_dq_tx_pagination [data-testid="stMarkdownContainer"],
+.st-key-atlas_dq_tx_pagination [data-testid="stMarkdownContainer"] p {
     width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     flex: 0 0 auto !important;
 }
 
-.st-key-atlas_drilldown_pagination button {
+.st-key-atlas_drilldown_pagination button,
+.st-key-atlas_dq_tx_pagination button {
     height: 2.1rem !important;
     min-height: 2.1rem !important;
     min-width: 2.1rem !important;
@@ -972,25 +963,78 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
 }
 
-.st-key-atlas_drilldown_pagination button[kind="tertiary"] {
+.st-key-atlas_drilldown_pagination button[kind="tertiary"],
+.st-key-atlas_dq_tx_pagination button[kind="tertiary"] {
     background: transparent !important;
     border: 1px solid transparent !important;
 }
 
-.st-key-atlas_drilldown_pagination button[kind="tertiary"]:hover:not(:disabled) {
+.st-key-atlas_drilldown_pagination button[kind="tertiary"]:hover:not(:disabled),
+.st-key-atlas_dq_tx_pagination button[kind="tertiary"]:hover:not(:disabled) {
     background-color: var(--geist-surface-subtle) !important;
     color: var(--geist-black) !important;
 }
 
-.st-key-atlas_drilldown_pagination button[kind="secondary"] {
+.st-key-atlas_drilldown_pagination button[kind="secondary"],
+.st-key-atlas_dq_tx_pagination button[kind="secondary"] {
     background-color: var(--geist-surface-subtle) !important;
     border: 1px solid var(--geist-border-strong) !important;
     color: var(--geist-black) !important;
     font-weight: 600 !important;
 }
 
-.st-key-atlas_drilldown_pagination button:disabled {
+.st-key-atlas_drilldown_pagination button:disabled,
+.st-key-atlas_dq_tx_pagination button:disabled {
     opacity: 0.38 !important;
+    cursor: not-allowed !important;
+}
+
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"],
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"],
+.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+
+/* Global Excel-green styling for Export CSV buttons across all pages */
+[data-testid="stDownloadButton"] button,
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button,
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button,
+.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button {
+    border: 1px solid #0C6233 !important;
+    background-color: #107C41 !important;
+    padding: 0 0.85rem !important;
+    height: 2.2rem !important;
+    min-height: 2.2rem !important;
+    border-radius: 7px !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 1px 2px rgba(16, 124, 65, 0.18) !important;
+    transition: background-color 0.14s ease, border-color 0.14s ease !important;
+}
+
+[data-testid="stDownloadButton"] button *,
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button *,
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button *,
+.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button * {
+    color: #FFFFFF !important;
+}
+
+[data-testid="stDownloadButton"] button:hover:not(:disabled),
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:hover:not(:disabled),
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button:hover:not(:disabled),
+.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button:hover:not(:disabled) {
+    background-color: #0C6233 !important;
+    border-color: #094D28 !important;
+    color: #FFFFFF !important;
+}
+
+[data-testid="stDownloadButton"] button:disabled,
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:disabled,
+.st-key-atlas_store_table_footer [data-testid="stDownloadButton"] button:disabled,
+.st-key-atlas_pivot_table_footer [data-testid="stDownloadButton"] button:disabled {
+    opacity: 0.45 !important;
     cursor: not-allowed !important;
 }
 
@@ -1217,7 +1261,9 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 
 /* Responsive adjustments */
 @media (max-width: 1100px) {
-    .atlas-kpi-grid {
+
+    .atlas-kpi-grid,
+    .atlas-kpi-grid--4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -1296,7 +1342,8 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
         padding: 1.35rem;
     }
 
-    .atlas-kpi-grid {
+    .atlas-kpi-grid,
+    .atlas-kpi-grid--4 {
         grid-template-columns: 1fr;
     }
 

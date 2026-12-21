@@ -439,9 +439,12 @@ def build_rejection_reasons_figure(reasons_df: pd.DataFrame) -> go.Figure:
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Rejected Rows: <b>%{customdata[1]}</b><br>"
-                "Share of Reasons: %{customdata[2]}"
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Rejected Rows: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Share of Reasons: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span>"
                 "<extra></extra>"
             ),
         )
@@ -546,16 +549,6 @@ def render_etl_status_cards(
     warehouse_error: str | None,
 ) -> dict[str, Any]:
     """Render Section 1: ETL & Data Quality Overview cards and record reconciliation."""
-    st.markdown(
-        '<p class="atlas-section-heading">ETL &amp; Data Quality Overview</p>',
-        unsafe_allow_html=True,
-    )
-
-    st.caption(
-        "Pipeline-level metrics describe the latest ETL execution and active DuckDB "
-        "warehouse snapshot. They are independent of the dashboard's global analytical filters."
-    )
-
     if latest_error:
         st.warning(f"Latest quality report issue: {latest_error}")
     if warehouse_error:
@@ -583,33 +576,98 @@ def render_etl_status_cards(
         else "From latest quality report"
     )
 
-    cards = [
-        ("ETL Quality Status", status, "Based on latest quality report", True, "1.45rem"),
-        ("Accepted Records", accepted_str, "Validated completed sales", False, "1.45rem"),
-        ("Rejected Records", rejected_str, rejected_subtitle, False, "1.45rem"),
-        ("Last Published (UTC)", published_at_label, "From warehouse/current.json", False, "1.08rem"),
-    ]
-    card_cols = st.columns(4, gap="medium")
-    for col, (label, value, subtitle, is_featured, val_size) in zip(card_cols, cards, strict=True):
-        card_class = "atlas-kpi-card atlas-kpi-card--featured" if is_featured else "atlas-kpi-card"
-        with col:
-            st.markdown(
-                f'<div class="{card_class}" style="min-height:108px;">'
-                f'<div class="atlas-kpi-body">'
-                f'<span class="atlas-kpi-label">{escape(label)}</span>'
-                f'<span class="atlas-kpi-value" style="font-size:{val_size};">{escape(value)}</span>'
-                f'<span class="atlas-kpi-subtitle">{escape(subtitle)}</span>'
-                f'</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+    if status == "PASS":
+        status_badge_svg = (
+            '<div class="atlas-kpi-badge" style="background:#ECFDF3;border-color:#ABEFC6;">'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" '
+            'fill="none" stroke="#067647" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.8-5"/></svg></div>'
+        )
+        status_val_color = "#067647"
+    elif status == "FAIL":
+        status_badge_svg = (
+            '<div class="atlas-kpi-badge" style="background:#FEF2F2;border-color:#FECACA;">'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" '
+            'fill="none" stroke="#B42318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></div>'
+        )
+        status_val_color = "#B42318"
+    else:
+        status_badge_svg = (
+            '<div class="atlas-kpi-badge" style="background:#FFFBEB;border-color:#FDE68A;">'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" '
+            'fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></div>'
+        )
+        status_val_color = "#B45309"
+
+    accepted_badge_svg = (
+        '<div class="atlas-kpi-badge" style="background:#F4F2FA;border-color:#DDD6F3;">'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" '
+        'fill="none" stroke="#5B50A3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/>'
+        '<path d="M3 12a9 3 0 0 0 18 0"/></svg></div>'
+    )
+    alert_badge_svg = (
+        '<div class="atlas-kpi-badge" style="background:#FFF1F2;border-color:#FECDD3;">'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" '
+        'fill="none" stroke="#E11D48" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M12 9v4"/><path d="M12 17h.01"/>'
+        '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>'
+        '</svg></div>'
+    )
+    clock_badge_svg = (
+        '<div class="atlas-kpi-badge" style="background:#EEF2FF;border-color:#C7D2FE;">'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" '
+        'fill="none" stroke="#4F6EF7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'
+    )
+
+    cards_html = "".join(
+        [
+            (
+                f'<div class="atlas-kpi-card">{status_badge_svg}'
+                '<div class="atlas-kpi-body">'
+                '<span class="atlas-kpi-label">ETL Quality Status</span>'
+                f'<span class="atlas-kpi-value" style="color:{status_val_color};">{escape(status)}</span>'
+                '<span class="atlas-kpi-subtitle">Based on latest quality report</span>'
+                '</div></div>'
+            ),
+            (
+                f'<div class="atlas-kpi-card">{accepted_badge_svg}'
+                '<div class="atlas-kpi-body">'
+                '<span class="atlas-kpi-label">Accepted Records</span>'
+                f'<span class="atlas-kpi-value">{escape(accepted_str)}</span>'
+                '<span class="atlas-kpi-subtitle">Validated completed sales</span>'
+                '</div></div>'
+            ),
+            (
+                f'<div class="atlas-kpi-card">{alert_badge_svg}'
+                '<div class="atlas-kpi-body">'
+                '<span class="atlas-kpi-label">Rejected Records</span>'
+                f'<span class="atlas-kpi-value">{escape(rejected_str)}</span>'
+                f'<span class="atlas-kpi-subtitle">{escape(rejected_subtitle)}</span>'
+                '</div></div>'
+            ),
+            (
+                f'<div class="atlas-kpi-card">{clock_badge_svg}'
+                '<div class="atlas-kpi-body">'
+                '<span class="atlas-kpi-label">Last Published (UTC)</span>'
+                f'<span class="atlas-kpi-value" style="font-size:1.12rem;">{escape(published_at_label)}</span>'
+                '<span class="atlas-kpi-subtitle">From warehouse/current.json</span>'
+                '</div></div>'
+            ),
+        ]
+    )
+    st.markdown(
+        f'<div class="atlas-kpi-section"><div class="atlas-kpi-grid atlas-kpi-grid--4">{cards_html}</div></div>',
+        unsafe_allow_html=True,
+    )
 
     if status == "FAIL":
         st.error(f"ETL Quality Status: **FAIL** — {status_reason}")
     elif status == "UNKNOWN":
         st.warning(f"ETL Quality Status: **UNKNOWN** — {status_reason}")
-    else:
-        st.info(f"ETL Quality Status: **PASS** — {status_reason}")
 
     # Cross-check accepted count vs active warehouse fact_sales row count
     if reconciliation["warehouse_match"] is False:
@@ -618,12 +676,6 @@ def render_etl_status_cards(
             f"**{format_count(reconciliation['accepted'])}** accepted rows, while "
             f"active warehouse `fact_sales` contains "
             f"**{format_count(reconciliation['warehouse_fact_count'])}** rows."
-        )
-    elif reconciliation["warehouse_match"] is True:
-        st.caption(
-            f"Warehouse cross-check: `fact_sales` contains "
-            f"{format_count(reconciliation['warehouse_fact_count'])} rows "
-            f"(matches quality report accepted count)."
         )
 
     # Display manifest and report metadata independently (run IDs may legitimately differ)
@@ -638,7 +690,7 @@ def render_etl_status_cards(
         st.caption(" · ".join(meta_parts))
 
     # Full record reconciliation table
-    with st.container(border=True, key="atlas_card_dq_reconciliation"):
+    with st.container(border=True, key="atlas_card_dq_reconciliation", gap="small"):
         st.markdown("**Pipeline Record Reconciliation**")
         raw = reconciliation["raw"]
         accepted = reconciliation["accepted"]
@@ -652,18 +704,37 @@ def render_etl_status_cards(
                 return "N/A"
             return f"{(val / raw) * 100.0:.2f}%"
 
-        rec_rows = [
-            {"Category": "Raw records", "Count": format_count(raw), "Share of Raw": "100.00%" if raw else "N/A"},
-            {"Category": "Accepted records", "Count": format_count(accepted), "Share of Raw": _share_str(accepted)},
-            {"Category": "Cancelled records", "Count": format_count(cancelled), "Share of Raw": _share_str(cancelled)},
-            {"Category": "Duplicates removed", "Count": format_count(duplicates_removed), "Share of Raw": _share_str(duplicates_removed)},
-            {"Category": "Rejected records", "Count": format_count(rejected), "Share of Raw": _share_str(rejected)},
-            {"Category": "Accounted total (A + C + D + R)", "Count": format_count(accounted), "Share of Raw": _share_str(accounted)},
-        ]
+        rec_df = pd.DataFrame(
+            [
+                {"Category": "Raw records", "Count": format_count(raw), "Share of Raw": "100.00%" if raw else "N/A"},
+                {"Category": "Accepted records", "Count": format_count(accepted), "Share of Raw": _share_str(accepted)},
+                {"Category": "Cancelled records", "Count": format_count(cancelled), "Share of Raw": _share_str(cancelled)},
+                {"Category": "Duplicates removed", "Count": format_count(duplicates_removed), "Share of Raw": _share_str(duplicates_removed)},
+                {"Category": "Rejected records", "Count": format_count(rejected), "Share of Raw": _share_str(rejected)},
+                {"Category": "Accounted total (A + C + D + R)", "Count": format_count(accounted), "Share of Raw": _share_str(accounted)},
+            ]
+        )
+        styled_rec = (
+            rec_df.style
+            .set_properties(subset=["Count", "Share of Raw"], **{"color": "#666666"})
+            .set_properties(subset=["Category"], **{"color": TASKATI_INDIGO})
+            .set_properties(
+                subset=pd.IndexSlice[[len(rec_df) - 1], :],
+                **{"background-color": "#F5F3FA", "color": "#1E2235"},
+            )
+        )
+        row_px = 44
         st.dataframe(
-            pd.DataFrame(rec_rows),
+            styled_rec,
             width="stretch",
+            height=42 + row_px * len(rec_df),
+            row_height=row_px,
             hide_index=True,
+            column_config={
+                "Category": st.column_config.TextColumn("CATEGORY", alignment="left"),
+                "Count": st.column_config.TextColumn("COUNT", alignment="center"),
+                "Share of Raw": st.column_config.TextColumn("SHARE OF RAW", alignment="center"),
+            },
         )
         if reconciliation["reconciled"] is True:
             st.caption(
@@ -685,11 +756,6 @@ def render_quality_checks_table(
     error_message: str | None = None,
 ) -> pd.DataFrame:
     """Render Section 2A: all quality gate checks from the latest report."""
-    st.markdown(
-        '<p class="atlas-section-heading">Quality Gate Checks</p>',
-        unsafe_allow_html=True,
-    )
-
     if error_message:
         with st.container(border=True, key="atlas_card_dq_checks_error"):
             st.error(f"Unable to display quality checks: {error_message}")
@@ -705,7 +771,8 @@ def render_quality_checks_table(
     passed_count = int((checks_df["status"] == "PASS").sum())
     total_count = len(checks_df)
 
-    with st.container(border=True, key="atlas_card_dq_checks"):
+    with st.container(border=True, key="atlas_card_dq_checks", gap="small"):
+        st.markdown("**Quality Gate Checks**")
         if failed_count > 0:
             st.error(
                 f"**{failed_count} of {total_count}** quality gate checks failed "
@@ -721,10 +788,33 @@ def render_quality_checks_table(
                 "detail": "Report Detail",
             }
         )
+
+        def _status_style(val: object) -> str:
+            text = str(val).upper()
+            if text == "PASS":
+                return "background-color: #ECFDF3; color: #067647;"
+            if text == "FAIL":
+                return "background-color: #FEF2F2; color: #B42318;"
+            return "background-color: #FFFBEB; color: #B45309;"
+
+        styled_checks = (
+            display_df.style
+            .set_properties(subset=["Report Detail"], **{"color": "#666666"})
+            .set_properties(subset=["Check Name"], **{"color": TASKATI_INDIGO})
+            .map(_status_style, subset=["Status"])
+        )
+        row_px = 42
         st.dataframe(
-            display_df,
+            styled_checks,
             width="stretch",
+            height=42 + row_px * len(display_df),
+            row_height=row_px,
             hide_index=True,
+            column_config={
+                "Check Name": st.column_config.TextColumn("CHECK NAME", alignment="left"),
+                "Status": st.column_config.TextColumn("STATUS", alignment="center"),
+                "Report Detail": st.column_config.TextColumn("REPORT DETAIL", alignment="center"),
+            },
         )
 
     return checks_df
@@ -735,35 +825,15 @@ def render_rejection_reasons_breakdown(
     *,
     rejected_parquet_path: Path | str = DEFAULT_REJECTED_PARQUET,
 ) -> pd.DataFrame:
-    """Render Section 2B: rejection reasons chart, table, and optional Parquet preview."""
+    """Render Section 2B: full-width rejection reasons chart and optional Parquet preview."""
     reasons_df = build_rejection_reasons_df(report)
 
-    with st.container(border=True, key="atlas_card_dq_rejection_reasons"):
+    with st.container(border=True, key="atlas_card_dq_rejection_reasons", gap="small"):
         if reasons_df.empty:
             st.info("No rejection reason breakdown available in the latest quality report.")
         else:
-            chart_col, table_col = st.columns([3, 2], gap="large")
-            with chart_col:
-                fig = build_rejection_reasons_figure(reasons_df)
-                st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
-            with table_col:
-                st.markdown("**Rejection Reason Counts**")
-                summary_df = reasons_df.rename(
-                    columns={
-                        "rejection_reason": "Reason",
-                        "count": "Rows",
-                        "share_pct": "Share (%)",
-                    }
-                )
-                st.dataframe(
-                    summary_df,
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "Rows": st.column_config.NumberColumn(format="%d"),
-                        "Share (%)": st.column_config.NumberColumn(format="%.1f%%"),
-                    },
-                )
+            fig = build_rejection_reasons_figure(reasons_df)
+            st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     with st.expander("Preview quarantined rejected records (read-only Parquet)"):
         rejected_df, err = load_rejected_records(rejected_parquet_path)
@@ -788,17 +858,13 @@ def render_transaction_explorer(
     max_display_rows: int = DEFAULT_MAX_DISPLAY_ROWS,
 ) -> pd.DataFrame:
     """Render Section 3: searchable transaction detail table and CSV export."""
-    st.markdown(
-        '<p class="atlas-section-heading">Transaction Detail Explorer</p>',
-        unsafe_allow_html=True,
-    )
-
     if df is None:
         with st.container(border=True, key="atlas_card_dq_transactions_nodata"):
             st.info("Transaction data is currently unavailable. Check the warehouse connection.")
         return pd.DataFrame()
 
-    with st.container(border=True, key="atlas_card_dq_transactions"):
+    with st.container(border=True, key="atlas_card_dq_transactions", gap="small"):
+        st.markdown("**Transaction Detail Explorer**")
         controls_col, export_col = st.columns([4, 1], vertical_alignment="bottom")
         with controls_col:
             search_query = st.text_input(
@@ -814,18 +880,41 @@ def render_transaction_explorer(
 
         searched_df = filter_transactions_by_search(df, search_query)
         export_df = select_transaction_columns(searched_df)
-        csv_bytes = dataframe_to_csv_bytes(export_df)
+
+        excel_df = export_df.copy()
+        for col in ("net_revenue", "gross_profit"):
+            if col in excel_df.columns:
+                excel_df[col] = pd.to_numeric(excel_df[col], errors="coerce").round(2)
+        excel_df = excel_df.rename(
+            columns={
+                "date": "Date",
+                "order_id": "Order ID",
+                "line_id": "Line ID",
+                "customer_name": "Customer",
+                "customer_segment": "Segment",
+                "product_name": "Product",
+                "category": "Category",
+                "store_name": "Store",
+                "store_city": "Store City",
+                "quantity": "Qty",
+                "net_revenue": "Net Revenue (MAD)",
+                "gross_profit": "Gross Profit (MAD)",
+            }
+        )
+        excel_csv_bytes = (
+            "sep=;\r\n" + excel_df.to_csv(index=False, sep=";", decimal=",")
+        ).encode("utf-8-sig")
 
         with export_col:
             st.download_button(
-                label="Export CSV",
-                data=csv_bytes,
+                label="Export CSV (Excel)",
+                data=excel_csv_bytes,
                 file_name=CSV_EXPORT_FILENAME,
                 mime="text/csv",
                 disabled=export_df.empty,
                 width="stretch",
                 icon=":material/download:",
-                help="Download all matching filtered transactions as UTF-8 CSV.",
+                help="Download all matching filtered transactions formatted for Excel (separate columns, rounded decimals).",
             )
 
         total_matching = len(export_df)
@@ -844,40 +933,129 @@ def render_transaction_explorer(
             )
             return export_df
 
-        if total_matching > max_display_rows:
-            st.caption(
-                f"Showing first **{max_display_rows:,}** of **{total_matching:,}** matching "
-                f"transaction(s) ({total_available:,} after global filters). "
-                f"CSV export includes all **{total_matching:,}** matching row(s)."
-            )
-            display_df = export_df.head(max_display_rows)
-        else:
-            st.caption(
-                f"Showing **{total_matching:,}** of **{total_available:,}** "
-                "globally filtered transaction(s)."
-            )
-            display_df = export_df
+        page_size = 10
+        total_pages = max(1, (total_matching + page_size - 1) // page_size)
+        page_key = "atlas_dq_tx_page"
+        scope_key = "atlas_dq_tx_page_scope"
+        current_scope = ((search_query or "").strip(), total_matching)
+        if st.session_state.get(scope_key) != current_scope:
+            st.session_state[scope_key] = current_scope
+            st.session_state[page_key] = 1
+
+        current_page = int(st.session_state.get(page_key, 1))
+        current_page = min(max(current_page, 1), total_pages)
+        st.session_state[page_key] = current_page
+
+        start_idx = (current_page - 1) * page_size
+        end_idx = min(start_idx + page_size, total_matching)
+        display_df = export_df.iloc[start_idx:end_idx].copy()
 
         column_config: dict[str, Any] = {
-            "date": st.column_config.DateColumn("Date", format="YYYY-MM-DD"),
-            "order_id": st.column_config.TextColumn("Order ID"),
-            "line_id": st.column_config.TextColumn("Line ID"),
-            "customer_name": st.column_config.TextColumn("Customer"),
-            "customer_segment": st.column_config.TextColumn("Segment"),
-            "product_name": st.column_config.TextColumn("Product"),
-            "category": st.column_config.TextColumn("Category"),
-            "store_name": st.column_config.TextColumn("Store"),
-            "store_city": st.column_config.TextColumn("Store City"),
-            "quantity": st.column_config.NumberColumn("Qty", format="%d"),
-            "net_revenue": st.column_config.NumberColumn("Net Revenue (MAD)", format="%.2f MAD"),
-            "gross_profit": st.column_config.NumberColumn("Gross Profit (MAD)", format="%.2f MAD"),
+            "date": st.column_config.DateColumn("DATE", format="YYYY-MM-DD", alignment="left"),
+            "order_id": st.column_config.TextColumn("ORDER ID", alignment="center"),
+            "line_id": st.column_config.TextColumn("LINE ID", alignment="center"),
+            "customer_name": st.column_config.TextColumn("CUSTOMER", alignment="center"),
+            "customer_segment": st.column_config.TextColumn("SEGMENT", alignment="center"),
+            "product_name": st.column_config.TextColumn("PRODUCT", alignment="center"),
+            "category": st.column_config.TextColumn("CATEGORY", alignment="center"),
+            "store_name": st.column_config.TextColumn("STORE", alignment="center"),
+            "store_city": st.column_config.TextColumn("STORE CITY", alignment="center"),
+            "quantity": st.column_config.NumberColumn("QTY", format="%d", alignment="center"),
+            "net_revenue": st.column_config.NumberColumn("NET REVENUE", format="%.2f MAD", alignment="center"),
+            "gross_profit": st.column_config.NumberColumn("GROSS PROFIT", format="%.2f MAD", alignment="center"),
         }
 
+        styled_tx: pd.DataFrame | object = display_df
+        if not display_df.empty and "order_id" in display_df.columns:
+            body_cols = [c for c in display_df.columns if c not in ("order_id", "date")]
+            styler = display_df.style.set_properties(subset=["order_id"], **{"color": TASKATI_INDIGO})
+            if body_cols:
+                styler = styler.set_properties(subset=body_cols, **{"color": "#666666"})
+            styled_tx = styler
+
+        row_px = 44
         st.dataframe(
-            display_df,
+            styled_tx,
             width="stretch",
+            height=42 + row_px * max(len(display_df), 1),
+            row_height=row_px,
             hide_index=True,
             column_config=column_config,
         )
 
+        with st.container(
+            key="atlas_dq_tx_pagination",
+            horizontal=True,
+            wrap=False,
+            horizontal_alignment="distribute",
+            vertical_alignment="center",
+            gap="small",
+        ):
+            st.caption(
+                f"Showing **{start_idx + 1:,}–{end_idx:,}** of **{total_matching:,}** "
+                f"matching transaction(s) ({total_available:,} after global filters)"
+            )
+            if total_pages > 1:
+                if total_pages <= 5:
+                    page_items: list[int | None] = list(range(1, total_pages + 1))
+                elif current_page <= 3:
+                    page_items = [1, 2, 3, None, total_pages]
+                elif current_page >= total_pages - 2:
+                    page_items = [1, None, total_pages - 2, total_pages - 1, total_pages]
+                else:
+                    page_items = [
+                        1,
+                        None,
+                        current_page - 1,
+                        current_page,
+                        current_page + 1,
+                        None,
+                        total_pages,
+                    ]
+
+                with st.container(
+                    key="atlas_dq_tx_page_controls",
+                    horizontal=True,
+                    wrap=False,
+                    horizontal_alignment="right",
+                    vertical_alignment="center",
+                    gap="xxsmall",
+                ):
+                    st.button(
+                        "Previous",
+                        key="atlas_dq_tx_prev_btn",
+                        type="tertiary",
+                        icon=":material/chevron_left:",
+                        icon_position="left",
+                        disabled=current_page <= 1,
+                        on_click=st.session_state.__setitem__,
+                        args=(page_key, current_page - 1),
+                    )
+                    for idx, item in enumerate(page_items):
+                        if item is None:
+                            st.markdown(
+                                "<span class='atlas-pagination-ellipsis'>&hellip;</span>",
+                                unsafe_allow_html=True,
+                            )
+                        else:
+                            is_active = item == current_page
+                            st.button(
+                                str(item),
+                                key=f"atlas_dq_tx_page_btn_{idx}_{item}",
+                                type="secondary" if is_active else "tertiary",
+                                on_click=st.session_state.__setitem__,
+                                args=(page_key, item),
+                            )
+                    st.button(
+                        "Next",
+                        key="atlas_dq_tx_next_btn",
+                        type="tertiary",
+                        icon=":material/chevron_right:",
+                        icon_position="right",
+                        disabled=current_page >= total_pages,
+                        on_click=st.session_state.__setitem__,
+                        args=(page_key, current_page + 1),
+                    )
+
+    del max_display_rows
     return export_df

@@ -137,6 +137,7 @@ _STORE_REQUIRED_COLUMNS: tuple[str, ...] = ("store_id", "store_name", "net_reven
 _STORE_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "net_revenue")
 _PIVOT_REQUIRED_COLUMNS: tuple[str, ...] = ("store_city", "category", "net_revenue")
 _CUSTOMER_SEGMENT_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_segment", "net_revenue")
+_CUSTOMER_CITY_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_city", "net_revenue")
 _TOP_CUSTOMERS_REQUIRED_COLUMNS: tuple[str, ...] = ("customer_id", "customer_name", "net_revenue")
 _PLOT_FONT = "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif"
 _PLOTLY_CONFIG: dict[str, object] = {
@@ -2303,7 +2304,7 @@ def compute_customer_segment_revenue(
 
 
 def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
-    """Build a sorted Plotly bar chart of Net Revenue (MAD) by customer segment."""
+    """Build a Plotly donut chart of Net Revenue share by customer segment."""
     ordered = segment_df.sort_values(
         by=["net_revenue", "customer_segment"],
         ascending=[False, True],
@@ -2311,7 +2312,7 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     segments = ordered["customer_segment"].astype(str).tolist()
-    colors = _multi_gradient_colors(len(segments), _TASKATI_GRADIENT_STOPS)
+    colors = [TASKATI_PALETTE[idx % len(TASKATI_PALETTE)] for idx in range(len(segments))]
 
     rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     share_labels = (
@@ -2359,61 +2360,66 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
         )
     )
 
-    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
-    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
-    if max_val >= 1_000_000:
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce").fillna(0.0).clip(lower=0.0)
+    total_rev = float(numeric_rev.sum())
+    if total_rev >= 1_000_000:
         scale = 1_000_000.0
         unit_label = f"Millions {CURRENCY_CODE}"
-        tick_format = ",.1~f"
-    elif max_val >= 1_000:
+        total_display = f"{total_rev / scale:,.1f}".rstrip("0").rstrip(".")
+    elif total_rev >= 1_000:
         scale = 1_000.0
         unit_label = f"Thousands {CURRENCY_CODE}"
-        tick_format = ",.1~f"
+        total_display = f"{total_rev / scale:,.1f}".rstrip("0").rstrip(".")
     else:
         scale = 1.0
         unit_label = CURRENCY_CODE
-        tick_format = ",.0f"
+        total_display = f"{total_rev:,.0f}"
 
-    fig = go.Figure()
-    fig.add_trace(
-        go.Bar(
-            x=segments,
-            y=numeric_rev / scale,
-            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
-            text=[
-                ""
-                if pd.isna(v)
-                else (
-                    f"{float(v) / scale:,.0f}"
-                    if scale == 1.0
-                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
-                )
-                for v in numeric_rev
-            ],
-            textposition="outside",
-            textfont={"size": 11, "color": ATLAS_MUTED},
-            cliponaxis=False,
+    fig = go.Figure(
+        data=go.Pie(
+            labels=segments,
+            values=numeric_rev,
+            hole=0.62,
+            sort=False,
+            direction="clockwise",
+            marker={
+                "colors": colors,
+                "line": {"color": "#FFFFFF", "width": 3},
+            },
+            textinfo="percent",
+            textfont={"size": 12, "color": "#FFFFFF", "family": _PLOT_FONT},
+            textposition="inside",
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Net Revenue: <b>%{customdata[1]}</b><br>"
-                "Share of Revenue: %{customdata[2]}<br>"
-                "Gross Profit: %{customdata[3]}<br>"
-                "Gross Margin: %{customdata[4]}<br>"
-                "Orders: %{customdata[5]}<br>"
-                "Units Sold: %{customdata[6]}<br>"
-                "Active Customers: %{customdata[7]}"
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0][0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Net Revenue: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][1]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][4]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][5]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Active Customers: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[0][7]}</b></span>"
                 "<extra></extra>"
             ),
         )
     )
 
+    center_label = (
+        f"<b style='font-size:24px;color:{ATLAS_TEXT};'>{total_display}</b>"
+        f"<br><span style='font-size:11px;color:{ATLAS_MUTED};'>{unit_label}</span>"
+    )
     fig.update_layout(
         title={
             "text": (
                 f"<b>Revenue by Customer Segment ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
-                "Sorted highest to lowest net revenue • Completed orders only"
+                "Share of net revenue • Completed orders only"
                 "</span>"
             ),
             "x": 0.01,
@@ -2423,30 +2429,28 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
         font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        height=400,
-        margin={"l": 48, "r": 24, "t": 78, "b": 54},
+        height=480,
+        margin={"l": 20, "r": 20, "t": 78, "b": 56},
         hoverlabel=_TASKATI_HOVERLABEL,
-        showlegend=False,
-        xaxis={
-            "title": None,
-            "automargin": True,
-            "categoryorder": "array",
-            "categoryarray": segments,
-            "showgrid": False,
-            "linecolor": ATLAS_GRID,
-            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        showlegend=True,
+        legend={
+            "orientation": "h",
+            "yanchor": "top",
+            "y": -0.02,
+            "xanchor": "center",
+            "x": 0.5,
+            "font": {"size": 12, "color": ATLAS_TEXT},
         },
-        yaxis={
-            "title": None,
-            "automargin": True,
-            "tickformat": tick_format,
-            "ticklabelstandoff": 10,
-            "rangemode": "tozero",
-            "gridcolor": ATLAS_GRID,
-            "gridwidth": 1,
-            "zerolinecolor": ATLAS_GRID,
-            "tickfont": {"color": ATLAS_MUTED, "size": 11},
-        },
+        annotations=[
+            {
+                "text": center_label,
+                "x": 0.5,
+                "y": 0.5,
+                "showarrow": False,
+                "align": "center",
+                "font": {"family": _PLOT_FONT},
+            }
+        ],
     )
     return fig
 
@@ -2699,14 +2703,19 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b> (%{customdata[1]} • %{customdata[2]})<br>"
-                "Segment: %{customdata[3]}<br>"
-                "City: %{customdata[4]}<br>"
-                "Net Revenue: <b>%{customdata[5]}</b><br>"
-                "Gross Profit: %{customdata[6]}<br>"
-                "Gross Margin: %{customdata[7]}<br>"
-                "Orders: %{customdata[8]}<br>"
-                "Units Sold: %{customdata[9]}"
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:11px;color:#737373;'>%{customdata[1]} • %{customdata[2]} • %{customdata[3]}</span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Residence City: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[6]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[7]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[8]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[9]}</b></span>"
                 "<extra></extra>"
             ),
         )
@@ -3994,3 +4003,248 @@ def render_city_category_pivot_section(df: pd.DataFrame | None) -> pd.DataFrame:
             )
 
     return pivot_df
+
+
+def compute_customer_city_revenue(
+    df: pd.DataFrame | None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Aggregate filtered Net Revenue by ``customer_city`` (residence city).
+
+    Delegates to ``retail_bi.analytics.olap.rollup_data()`` strictly using
+    ``customer_city`` (never ``store_city``).
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    missing_cols = [col for col in _CUSTOMER_CITY_REQUIRED_COLUMNS if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build customer city chart: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        city_df = rollup_data(df, level=["customer_city"], metric="net_revenue", aggfunc="sum")
+        if "gross_profit" in df.columns:
+            gp_df = rollup_data(df, level=["customer_city"], metric="gross_profit", aggfunc="sum")
+            city_df = city_df.merge(gp_df, on="customer_city", how="left")
+        if "order_id" in df.columns:
+            orders_df = (
+                rollup_data(df, level=["customer_city"], metric="order_id", aggfunc="nunique")
+                .rename(columns={"order_id": "order_count"})
+            )
+            city_df = city_df.merge(orders_df, on="customer_city", how="left")
+        if "customer_id" in df.columns:
+            cust_df = (
+                rollup_data(df, level=["customer_city"], metric="customer_id", aggfunc="nunique")
+                .rename(columns={"customer_id": "active_customers"})
+            )
+            city_df = city_df.merge(cust_df, on="customer_city", how="left")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if city_df.empty:
+        return city_df, None
+
+    ordered = city_df.sort_values(
+        by=["net_revenue", "customer_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    total_rev = float(ordered["net_revenue"].sum())
+    ordered["revenue_share_pct"] = (
+        (ordered["net_revenue"].astype(float) / total_rev) * 100.0
+        if total_rev > 0.0
+        else float("nan")
+    )
+
+    if "gross_profit" in ordered.columns:
+        ordered["gross_margin_pct"] = pd.Series(
+            [
+                safe_divide(gp, rev, scale=100.0)
+                for gp, rev in zip(
+                    pd.to_numeric(ordered["gross_profit"], errors="coerce"),
+                    pd.to_numeric(ordered["net_revenue"], errors="coerce"),
+                    strict=True,
+                )
+            ],
+            index=ordered.index,
+            dtype="float64",
+        )
+
+    return ordered, None
+
+
+def build_customer_city_figure(city_df: pd.DataFrame) -> go.Figure:
+    """Build a sorted Plotly bar chart of Net Revenue by customer residence city."""
+    ordered = city_df.sort_values(
+        by=["net_revenue", "customer_city"],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    cities = ordered["customer_city"].astype(str).tolist()
+    colors = [
+        _REGION_COLOR_MAP.get(city.strip().casefold(), TASKATI_PALETTE[idx % len(TASKATI_PALETTE)])
+        for idx, city in enumerate(cities)
+    ]
+
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    profit_labels = (
+        [_format_optional_mad(v) for v in ordered["gross_profit"]]
+        if "gross_profit" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    cust_labels = (
+        [_format_optional_count(v) for v in ordered["active_customers"]]
+        if "active_customers" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            cities,
+            share_labels,
+            profit_labels,
+            margin_labels,
+            order_labels,
+            cust_labels,
+            strict=True,
+        )
+    )
+
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
+    fig = go.Figure(
+        data=go.Bar(
+            x=cities,
+            y=numeric_rev / scale,
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
+            textposition="outside",
+            textfont={"size": 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:11px;color:#737373;'>Customer residence city</span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Active Customers: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[5]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Profit: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": (
+                f"<b>Revenue by Customer Residence City ({unit_label})</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Customer residence (customer_city), not store branch location • Sorted highest to lowest"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=400,
+        margin={"l": 48, "r": 24, "t": 78, "b": 48},
+        hoverlabel=_TASKATI_HOVERLABEL,
+        showlegend=False,
+        xaxis={
+            "title": None,
+            "automargin": True,
+            "categoryorder": "array",
+            "categoryarray": cities,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 12},
+        },
+        yaxis={
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 10,
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zerolinecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_customer_city_chart(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Revenue by Customer Residence City bar chart."""
+    city_df, error_message = compute_customer_city_revenue(df)
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if city_df.empty:
+        with st.container(border=True, key="atlas_card_customer_city_empty"):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "revenue by customer residence city. Adjust or reset the filters "
+                "to view customer geography."
+            )
+        return city_df
+
+    fig = build_customer_city_figure(city_df)
+    with st.container(border=True, key="atlas_card_customer_city"):
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    return city_df

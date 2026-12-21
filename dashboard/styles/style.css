@@ -197,6 +197,18 @@ body:has(section[data-testid="stSidebar"][data-collapsed="true"]) .st-key-atlas_
     max-width: 1440px;
 }
 
+/* Remove flex gap reserved by load_styles() <style> injection */
+[data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] style) {
+    display: none !important;
+}
+
+/* Tighten top spacing above KPI cards on Executive Overview (desktop) */
+@media (min-width: 769px) {
+    [data-testid="stMainBlockContainer"]:has(.atlas-kpi-section) {
+        padding-top: 8.1rem;
+    }
+}
+
 /* Pin the top-right controls (Light/Dark toggle placeholder) inside stAppHeader */
 .st-key-atlas_top_navbar {
     position: fixed !important;
@@ -862,6 +874,11 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     border: 1px solid var(--geist-border);
     border-radius: 8px;
     box-shadow: var(--geist-shadow-sm);
+}
+
+/* Soft elevation on Plotly hover cards (Geist popover look) */
+.js-plotly-plot .hoverlayer .hovertext > path {
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.08));
 }
 
 /* Temporary filter validation card */

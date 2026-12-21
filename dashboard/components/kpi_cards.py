@@ -329,7 +329,7 @@ def render_executive_kpis(df: pd.DataFrame | None) -> dict[str, Any] | None:
     assert kpis is not None
     is_empty = df is None or df.empty
     cards = build_executive_kpi_cards(kpis, is_empty=is_empty)
-    render_kpi_cards(cards, section_title="Key Performance Indicators")
+    render_kpi_cards(cards)
 
     if is_empty:
         st.info(

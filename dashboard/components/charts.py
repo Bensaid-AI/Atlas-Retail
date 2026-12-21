@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -115,6 +116,19 @@ def _format_growth_label(value: object) -> str:
     return f"{float(value):+.2f}%"
 
 
+def _format_growth_html(value: object) -> str:
+    if value is None or pd.isna(value):
+        return "<span style='font-size:11px;color:#737373;'>N/A</span>"
+    num = float(value)
+    if not np.isfinite(num):
+        return "<span style='font-size:11px;color:#737373;'>N/A</span>"
+    if num > 0:
+        return f"<span style='font-size:11px;color:#15803D;'><b>▲ {num:+.2f}%</b></span>"
+    if num < 0:
+        return f"<span style='font-size:11px;color:#B91C1C;'><b>▼ {num:+.2f}%</b></span>"
+    return "<span style='font-size:11px;color:#525252;'><b>0.00%</b></span>"
+
+
 def _format_optional_count(value: object) -> str:
     if value is None or pd.isna(value):
         return "N/A"
@@ -140,9 +154,9 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
     month_labels = ordered["month_start"].dt.strftime("%b %Y").tolist()
     rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     growth_labels = (
-        [_format_growth_label(v) for v in ordered["monthly_growth_pct"]]
+        [_format_growth_html(v) for v in ordered["monthly_growth_pct"]]
         if "monthly_growth_pct" in ordered.columns
-        else ["N/A"] * len(ordered)
+        else ["<span style='font-size:11px;color:#737373;'>N/A</span>"] * len(ordered)
     )
     order_labels = (
         [_format_optional_count(v) for v in ordered["order_count"]]
@@ -188,21 +202,25 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             y=numeric_rev / scale,
             mode="lines+markers",
             name="Net Revenue",
-            line={"color": ATLAS_NAVY, "width": 2.2, "shape": "linear"},
+            line={"color": "#f1c40f", "width": 2.2, "shape": "linear"},
             marker={
                 "size": 6,
-                "color": ATLAS_NAVY,
+                "color": "#f1c40f",
                 "line": {"color": "#FFFFFF", "width": 1.5},
             },
             fill="tozeroy",
-            fillcolor=ATLAS_BLUE_FILL,
+            fillcolor="rgba(241, 196, 15, 0.12)",
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Net Revenue: <b>%{customdata[1]}</b><br>"
-                "MoM Growth: %{customdata[2]}<br>"
-                "Orders: %{customdata[3]}<br>"
-                "Gross Margin: %{customdata[4]}"
+                "<span style='font-size:11px;color:#737373;'>%{customdata[0]}</span><br>"
+                "<span style='font-size:15px;color:#171717;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:8px;color:#E5E5E5;'>────────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>MoM Growth: </span>"
+                "%{customdata[2]}<br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#171717;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#171717;'><b>%{customdata[4]}</b></span>"
                 "<extra></extra>"
             ),
             connectgaps=False,
@@ -235,9 +253,14 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         margin={"l": 44, "r": 24, "t": 72, "b": 48},
         hovermode="closest",
         hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
+            "bgcolor": "#FFFFFF",
+            "bordercolor": "#D4D4D4",
+            "align": "left",
+            "font": {
+                "family": _PLOT_FONT,
+                "color": ATLAS_TEXT,
+                "size": 12,
+            },
         },
         showlegend=False,
         xaxis={
@@ -248,6 +271,12 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             "dtick": tick_dtick,
             "tickangle": tick_angle,
             "showgrid": False,
+            "showspikes": True,
+            "spikemode": "across",
+            "spikesnap": "data",
+            "spikecolor": "#D4D4D4",
+            "spikedash": "dot",
+            "spikethickness": 1,
             "linecolor": ATLAS_GRID,
             "tickcolor": ATLAS_GRID,
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
@@ -307,6 +336,331 @@ def render_revenue_trend_chart(
         )
 
     return trend_df
+
+
+def _unavailable_growth_reason(
+    idx: int,
+    *,
+    curr_rev: object,
+    prev_rev: object,
+    curr_status: str | None,
+    prev_status: str | None,
+    raw_growth: object,
+) -> str:
+    """Return a concise explanation when monthly revenue growth is unavailable."""
+    if raw_growth is not None and pd.notna(raw_growth):
+        try:
+            if not np.isfinite(float(raw_growth)):
+                return "Unavailable (non-finite value excluded)"
+        except (TypeError, ValueError):
+            return "Unavailable (invalid growth value)"
+    if curr_status == "missing_or_incomplete":
+        return "Unavailable (month is missing or incomplete)"
+    if prev_status == "missing_or_incomplete":
+        return "Unavailable (previous calendar month is missing or incomplete)"
+    if idx == 0 and (prev_rev is None or pd.isna(prev_rev)):
+        return "No preceding calendar month available"
+    if prev_rev is not None and pd.notna(prev_rev) and float(prev_rev) == 0.0:
+        return "Unavailable (previous month revenue is 0.00 MAD)"
+    if curr_rev is None or pd.isna(curr_rev):
+        return "Unavailable (current month revenue is missing)"
+    if prev_rev is None or pd.isna(prev_rev):
+        return "Unavailable (previous calendar month is absent)"
+    return "Unavailable"
+
+
+def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
+    """Build a diverging Plotly bar chart for Monthly Revenue Growth (%).
+
+    Expects output from ``retail_bi.analytics.trends.monthly_revenue()`` and
+    sanitizes non-finite values so ``inf`` / ``-inf`` are never rendered.
+    """
+    ordered = trend_df.sort_values("month_start", ascending=True).reset_index(drop=True)
+
+    month_starts = pd.to_datetime(ordered["month_start"])
+    month_labels = month_starts.dt.strftime("%b %Y").tolist()
+
+    curr_rev_series = (
+        pd.to_numeric(ordered["net_revenue"], errors="coerce").astype("float64")
+        if "net_revenue" in ordered.columns
+        else pd.Series(np.nan, index=ordered.index, dtype="float64")
+    )
+    prev_rev_series = (
+        pd.to_numeric(ordered["previous_month_revenue"], errors="coerce").astype("float64")
+        if "previous_month_revenue" in ordered.columns
+        else pd.Series(np.nan, index=ordered.index, dtype="float64")
+    )
+    raw_growth_series = (
+        pd.to_numeric(ordered["monthly_growth_pct"], errors="coerce").astype("float64")
+        if "monthly_growth_pct" in ordered.columns
+        else pd.Series(np.nan, index=ordered.index, dtype="float64")
+    )
+    status_series = (
+        ordered["data_status"].astype("string").tolist()
+        if "data_status" in ordered.columns
+        else [None] * len(ordered)
+    )
+
+    # Strictly guard against non-finite values (inf / -inf) from any caller.
+    finite_mask = np.isfinite(raw_growth_series.to_numpy(dtype="float64"))
+    clean_growth = raw_growth_series.where(finite_mask, np.nan)
+
+    # Look up the immediately preceding calendar month's data_status so we can
+    # accurately explain why growth is N/A across discontinuous/missing months.
+    month_periods = month_starts.dt.to_period("M")
+    status_by_period = {
+        period: (str(st_val) if st_val is not None and not pd.isna(st_val) else None)
+        for period, st_val in zip(month_periods, status_series, strict=True)
+    }
+
+    bar_y: list[float | None] = []
+    bar_colors: list[str] = []
+    bar_text: list[str] = []
+    customdata: list[tuple[str, str, str, str, str]] = []
+
+    zero_x: list[pd.Timestamp] = []
+    zero_customdata: list[tuple[str, str, str, str, str]] = []
+    na_x: list[pd.Timestamp] = []
+    na_customdata: list[tuple[str, str, str, str, str]] = []
+
+    show_bar_labels = len(ordered) <= 12
+
+    for idx in range(len(ordered)):
+        m_ts = month_starts.iloc[idx]
+        m_label = month_labels[idx]
+        curr_val = curr_rev_series.iloc[idx]
+        prev_val = prev_rev_series.iloc[idx]
+        growth_val = clean_growth.iloc[idx]
+        raw_val = raw_growth_series.iloc[idx]
+        curr_status = (
+            str(status_series[idx])
+            if status_series[idx] is not None and not pd.isna(status_series[idx])
+            else None
+        )
+        prev_status = status_by_period.get(month_periods.iloc[idx] - 1)
+
+        curr_label = _format_optional_mad(curr_val)
+        prev_label = _format_optional_mad(prev_val)
+        growth_html = _format_growth_html(growth_val)
+
+        if pd.isna(growth_val):
+            reason = _unavailable_growth_reason(
+                idx,
+                curr_rev=curr_val,
+                prev_rev=prev_val,
+                curr_status=curr_status,
+                prev_status=prev_status,
+                raw_growth=raw_val,
+            )
+            note_html = f"<br><span style='font-size:10px;color:#737373;'><i>{reason}</i></span>"
+            row_cd = (m_label, growth_html, curr_label, prev_label, note_html)
+            bar_y.append(None)
+            bar_colors.append(ATLAS_GRID)
+            bar_text.append("")
+            customdata.append(row_cd)
+            na_x.append(m_ts)
+            na_customdata.append(row_cd)
+        else:
+            g_float = float(growth_val)
+            row_cd = (m_label, growth_html, curr_label, prev_label, "")
+            bar_y.append(g_float)
+            bar_colors.append("#3498db" if g_float >= 0 else "#f1c40f")
+            bar_text.append(f"{g_float:+.1f}%" if show_bar_labels and g_float != 0 else ("0.0%" if show_bar_labels else ""))
+            customdata.append(row_cd)
+            if g_float == 0.0:
+                zero_x.append(m_ts)
+                zero_customdata.append(row_cd)
+
+    hovertemplate = (
+        "<span style='font-size:11px;color:#737373;'>%{customdata[0]}</span><br>"
+        "<span style='font-size:15px;color:#171717;'>%{customdata[1]}</span><br>"
+        "<span style='font-size:8px;color:#E5E5E5;'>────────────────────────</span><br>"
+        "<span style='font-size:11px;color:#666666;'>Current Revenue: </span>"
+        "<span style='font-size:11px;color:#171717;'><b>%{customdata[2]}</b></span><br>"
+        "<span style='font-size:11px;color:#666666;'>Previous Revenue: </span>"
+        "<span style='font-size:11px;color:#171717;'><b>%{customdata[3]}</b></span>"
+        "%{customdata[4]}"
+        "<extra></extra>"
+    )
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            x=month_starts,
+            y=bar_y,
+            name="MoM Growth (%)",
+            marker={"color": bar_colors, "line": {"width": 0}},
+            text=bar_text if show_bar_labels else None,
+            textposition="outside" if show_bar_labels else None,
+            textfont={"size": 10, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=hovertemplate,
+        )
+    )
+
+    if zero_x:
+        fig.add_trace(
+            go.Scatter(
+                x=zero_x,
+                y=[0.0] * len(zero_x),
+                mode="markers",
+                name="Zero Growth",
+                marker={
+                    "size": 6,
+                    "color": ATLAS_NAVY,
+                    "line": {"color": "#FFFFFF", "width": 1.2},
+                },
+                customdata=zero_customdata,
+                hovertemplate=hovertemplate,
+                showlegend=False,
+            )
+        )
+
+    if na_x:
+        fig.add_trace(
+            go.Scatter(
+                x=na_x,
+                y=[0.0] * len(na_x),
+                mode="markers",
+                name="Unavailable",
+                marker={
+                    "size": 6,
+                    "color": "#FFFFFF",
+                    "line": {"color": "#A3A3A3", "width": 1.5},
+                },
+                customdata=na_customdata,
+                hovertemplate=hovertemplate,
+                showlegend=False,
+            )
+        )
+
+    tick_dtick = "M1" if len(ordered) <= 24 else None
+    tick_angle = -35 if len(ordered) > 10 else 0
+
+    fig.update_layout(
+        title={
+            "text": (
+                "<b>Monthly Revenue Growth (%)</b>"
+                "<br><span style='font-size:12px;color:#666666;'>"
+                "Month-over-month net revenue change • Blue: positive • Yellow: negative • Hollow dot: N/A"
+                "</span>"
+            ),
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={
+            "family": _PLOT_FONT,
+            "color": ATLAS_TEXT,
+            "size": 12,
+        },
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=380,
+        margin={"l": 44, "r": 24, "t": 76, "b": 48},
+        hovermode="closest",
+        hoverlabel={
+            "bgcolor": "#FFFFFF",
+            "bordercolor": "#D4D4D4",
+            "align": "left",
+            "font": {
+                "family": _PLOT_FONT,
+                "color": ATLAS_TEXT,
+                "size": 12,
+            },
+        },
+        showlegend=False,
+        barmode="relative",
+        xaxis={
+            "title": None,
+            "automargin": True,
+            "type": "date",
+            "tickformat": "%b %Y",
+            "dtick": tick_dtick,
+            "tickangle": tick_angle,
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickcolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+        yaxis={
+            "title": None,
+            "automargin": True,
+            "tickformat": ",.1~f",
+            "ticksuffix": "%",
+            "ticklabelstandoff": 10,
+            "zeroline": True,
+            "zerolinecolor": "#A3A3A3",
+            "zerolinewidth": 1.25,
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+    )
+    return fig
+
+
+def render_monthly_growth_chart(
+    df: pd.DataFrame | None,
+    *,
+    trend_df: pd.DataFrame | None = None,
+    warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
+) -> pd.DataFrame:
+    """Render the interactive Monthly Revenue Growth (%) diverging bar chart."""
+    st.markdown(
+        '<p class="atlas-section-heading">Monthly Revenue Growth</p>',
+        unsafe_allow_html=True,
+    )
+
+    if trend_df is None:
+        verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
+        computed_df, error_message = compute_monthly_revenue_trend(
+            df,
+            verified_months=verified_months,
+        )
+        if error_message:
+            st.error(error_message)
+            return pd.DataFrame()
+        series_df = computed_df
+    else:
+        series_df = trend_df
+
+    if series_df.empty:
+        with st.container(border=True):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "monthly revenue growth. Adjust or reset the filters to view "
+                "month-over-month changes."
+            )
+        return series_df
+
+    has_valid_growth = False
+    if "monthly_growth_pct" in series_df.columns:
+        vals = pd.to_numeric(series_df["monthly_growth_pct"], errors="coerce").to_numpy(
+            dtype="float64"
+        )
+        has_valid_growth = bool(np.isfinite(vals).any())
+
+    if not has_valid_growth:
+        with st.container(border=True):
+            st.info(
+                "Monthly revenue growth is unavailable for the selected period. "
+                "At least two consecutive calendar months with positive "
+                "previous-month revenue are required to compute MoM growth."
+            )
+        return series_df
+
+    fig = build_monthly_growth_figure(series_df)
+    with st.container(border=True):
+        st.plotly_chart(
+            fig,
+            width="stretch",
+            theme=None,
+            config=_PLOTLY_CONFIG,
+        )
+
+    return series_df
 
 
 def compute_category_revenue(

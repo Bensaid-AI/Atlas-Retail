@@ -876,9 +876,30 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
     box-shadow: var(--geist-shadow-sm);
 }
 
-/* Soft elevation on Plotly hover cards (Geist popover look) */
+/* Rounded corners, subtle border & soft elevation on Plotly hover cards (Geist popover look) */
 .js-plotly-plot .hoverlayer .hovertext > path {
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.08));
+    stroke: #FFFFFF;
+    stroke-width: 12px;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+    filter: drop-shadow(0 0 1px rgba(30, 34, 53, 0.18)) drop-shadow(0 6px 16px rgba(30, 34, 53, 0.10));
+}
+
+/* Vertical gradient fade on Plotly bars: clear/light at bottom, darker at top */
+.js-plotly-plot .barlayer .trace.bars g.point path {
+    -webkit-mask-image: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.22) 0%,
+        rgba(0, 0, 0, 0.68) 55%,
+        rgba(0, 0, 0, 1) 100%
+    );
+    mask-image: linear-gradient(
+        to top,
+        rgba(0, 0, 0, 0.22) 0%,
+        rgba(0, 0, 0, 0.68) 55%,
+        rgba(0, 0, 0, 1) 100%
+    );
+    mask-mode: alpha;
 }
 
 /* Temporary filter validation card */

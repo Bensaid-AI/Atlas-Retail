@@ -57,10 +57,10 @@ def test_positive_negative_and_zero_growth_bars() -> None:
     assert bar.y[2] == pytest.approx(-20.0)
     assert bar.y[3] == pytest.approx(0.0)
 
-    # Diverging colors: blue positive/zero, yellow negative.
-    assert bar.marker.color[1] == "#3498db"
-    assert bar.marker.color[2] == "#f1c40f"
-    assert bar.marker.color[3] == "#3498db"
+    # Diverging violet gradient: max positive hits #a29bfe, max negative hits #6c5ce7.
+    assert bar.marker.color[1] == "#a29bfe"
+    assert bar.marker.color[2] == "#6c5ce7"
+    assert bar.marker.color[3] == "#a29bfe"
 
     # Zero reference line present and axis titles removed.
     assert fig.layout.yaxis.zeroline is True

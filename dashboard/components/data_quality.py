@@ -24,13 +24,17 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from dashboard.components.charts import (
-    ATLAS_BLUE,
     ATLAS_GRID,
     ATLAS_MUTED,
     ATLAS_NAVY,
     ATLAS_TEXT,
+    TASKATI_INDIGO,
+    TASKATI_ORCHID,
+    TASKATI_PINK,
     _PLOT_FONT,
     _PLOTLY_CONFIG,
+    _TASKATI_HOVERLABEL,
+    _multi_gradient_colors,
 )
 from dashboard.components.kpi_cards import format_count
 from dashboard.utils.database import DEFAULT_WAREHOUSE_DIR, FACT_TABLE, get_database_info
@@ -411,7 +415,10 @@ def build_rejection_reasons_figure(reasons_df: pd.DataFrame) -> go.Figure:
     labels = ordered["rejection_reason"].astype(str).tolist()
     counts = ordered["count"].astype(int).tolist()
     shares = ordered["share_pct"].astype(float).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(labels))]
+    colors = _multi_gradient_colors(
+        len(labels),
+        (TASKATI_PINK, TASKATI_ORCHID, TASKATI_INDIGO),
+    )
 
     customdata = [
         (label, f"{count:,}", f"{share:.1f}%")
@@ -425,7 +432,7 @@ def build_rejection_reasons_figure(reasons_df: pd.DataFrame) -> go.Figure:
             x=counts,
             y=labels,
             orientation="h",
-            marker={"color": colors, "line": {"width": 0}},
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
             text=[f"{count:,} ({share:.1f}%)" for count, share in zip(counts, shares, strict=True)],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
@@ -455,15 +462,12 @@ def build_rejection_reasons_figure(reasons_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=chart_height,
-        margin={"l": 20, "r": 100, "t": 68, "b": 46},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 24, "r": 100, "t": 68, "b": 46},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Rejected Rows", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -471,7 +475,9 @@ def build_rejection_reasons_figure(reasons_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
         yaxis={
-            "title": {"text": "", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
+            "ticklabelstandoff": 10,
             "categoryorder": "array",
             "categoryarray": labels[::-1],
             "showgrid": False,

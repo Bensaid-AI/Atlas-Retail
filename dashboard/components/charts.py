@@ -28,13 +28,80 @@ from retail_bi.analytics.rankings import top_products_by_revenue, top_stores_by_
 from retail_bi.analytics.trends import monthly_revenue
 from retail_bi.analytics.utils import prepare_financial_frame, safe_divide
 
-# Atlas Retail Vercel Light Mode (Geist monochrome) chart palette
-ATLAS_NAVY = "#171717"
-ATLAS_BLUE = "#737373"
-ATLAS_BLUE_FILL = "rgba(23, 23, 23, 0.06)"
-ATLAS_GRID = "#EAEAEA"
-ATLAS_TEXT = "#171717"
-ATLAS_MUTED = "#666666"
+# Atlas Retail Taskati-inspired soft vibrant chart palette
+TASKATI_INDIGO = "#5B50A3"
+TASKATI_PINK = "#F06292"
+TASKATI_ORCHID = "#9B59B6"
+TASKATI_PERIWINKLE = "#6B8AFD"
+TASKATI_PALETTE: tuple[str, ...] = (
+    TASKATI_INDIGO,
+    TASKATI_PINK,
+    TASKATI_ORCHID,
+    TASKATI_PERIWINKLE,
+)
+
+# Shared chart semantic aliases (kept for backward compatibility)
+ATLAS_NAVY = TASKATI_INDIGO
+ATLAS_BLUE = TASKATI_PERIWINKLE
+ATLAS_BLUE_FILL = "rgba(155, 89, 182, 0.14)"
+ATLAS_GRID = "#F0F2F8"
+ATLAS_TEXT = "#1E2235"
+ATLAS_MUTED = "#8A90A2"
+_HOVER_BORDER = "#E6E8F0"
+
+_TASKATI_HOVERLABEL: dict[str, object] = {
+    "bgcolor": "#FFFFFF",
+    "bordercolor": _HOVER_BORDER,
+    "align": "left",
+    "font": {
+        "family": "Geist, Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif",
+        "color": ATLAS_TEXT,
+        "size": 12,
+    },
+}
+
+
+def _interpolate_hex(start_hex: str, end_hex: str, ratio: float) -> str:
+    """Linearly interpolate between two hex colors."""
+    t = min(max(ratio, 0.0), 1.0)
+    s = start_hex.lstrip("#")
+    e = end_hex.lstrip("#")
+    r = round(int(s[0:2], 16) + (int(e[0:2], 16) - int(s[0:2], 16)) * t)
+    g = round(int(s[2:4], 16) + (int(e[2:4], 16) - int(s[2:4], 16)) * t)
+    b = round(int(s[4:6], 16) + (int(e[4:6], 16) - int(s[4:6], 16)) * t)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _gradient_colors(count: int, start_hex: str, end_hex: str) -> list[str]:
+    """Generate ``count`` smoothly interpolated hex colors from start to end."""
+    if count <= 0:
+        return []
+    if count == 1:
+        return [start_hex]
+    return [_interpolate_hex(start_hex, end_hex, i / (count - 1)) for i in range(count)]
+
+
+def _multi_gradient_colors(count: int, stops: Sequence[str]) -> list[str]:
+    """Generate ``count`` smoothly interpolated hex colors across multiple stops."""
+    if count <= 0 or not stops:
+        return []
+    if count == 1 or len(stops) == 1:
+        return [stops[0]] * count
+    max_seg = len(stops) - 1
+    out: list[str] = []
+    for idx in range(count):
+        pos = (idx / (count - 1)) * max_seg
+        seg = min(int(pos), max_seg - 1)
+        out.append(_interpolate_hex(stops[seg], stops[seg + 1], pos - seg))
+    return out
+
+
+_TASKATI_GRADIENT_STOPS: tuple[str, ...] = (
+    TASKATI_INDIGO,
+    TASKATI_ORCHID,
+    TASKATI_PINK,
+    TASKATI_PERIWINKLE,
+)
 
 _TREND_REQUIRED_COLUMNS: tuple[str, ...] = ("date", "net_revenue")
 _CATEGORY_REQUIRED_COLUMNS: tuple[str, ...] = ("category", "net_revenue")
@@ -202,14 +269,23 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             y=numeric_rev / scale,
             mode="lines+markers",
             name="Net Revenue",
-            line={"color": "#f1c40f", "width": 2.2, "shape": "linear"},
+            line={"color": "#9b59b6", "width": 2.2, "shape": "linear"},
             marker={
                 "size": 6,
-                "color": "#f1c40f",
+                "color": "#9b59b6",
                 "line": {"color": "#FFFFFF", "width": 1.5},
             },
             fill="tozeroy",
-            fillcolor="rgba(241, 196, 15, 0.12)",
+            fillgradient={
+                "type": "vertical",
+                "start": 0,
+                "colorscale": [
+                    [0.0, "rgba(255, 255, 255, 0.0)"],
+                    [0.35, "rgba(155, 89, 182, 0.05)"],
+                    [0.7, "rgba(155, 89, 182, 0.30)"],
+                    [1.0, "rgba(91, 80, 163, 0.62)"],
+                ],
+            },
             customdata=customdata,
             hovertemplate=(
                 "<span style='font-size:11px;color:#737373;'>%{customdata[0]}</span><br>"
@@ -252,16 +328,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
         height=420,
         margin={"l": 44, "r": 24, "t": 72, "b": 48},
         hovermode="closest",
-        hoverlabel={
-            "bgcolor": "#FFFFFF",
-            "bordercolor": "#D4D4D4",
-            "align": "left",
-            "font": {
-                "family": _PLOT_FONT,
-                "color": ATLAS_TEXT,
-                "size": 12,
-            },
-        },
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
             "title": None,
@@ -274,7 +341,7 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
             "showspikes": True,
             "spikemode": "across",
             "spikesnap": "data",
-            "spikecolor": "#D4D4D4",
+            "spikecolor": "#D5D9E8",
             "spikedash": "dot",
             "spikethickness": 1,
             "linecolor": ATLAS_GRID,
@@ -415,6 +482,7 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
 
     bar_y: list[float | None] = []
     bar_colors: list[str] = []
+    bar_line_colors: list[str] = []
     bar_text: list[str] = []
     customdata: list[tuple[str, str, str, str, str]] = []
 
@@ -424,6 +492,11 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
     na_customdata: list[tuple[str, str, str, str, str]] = []
 
     show_bar_labels = len(ordered) <= 12
+
+    pos_vals = clean_growth[clean_growth > 0]
+    neg_vals = clean_growth[clean_growth < 0].abs()
+    max_pos = float(pos_vals.max()) if not pos_vals.empty else 0.0
+    max_neg = float(neg_vals.max()) if not neg_vals.empty else 0.0
 
     for idx in range(len(ordered)):
         m_ts = month_starts.iloc[idx]
@@ -456,6 +529,7 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
             row_cd = (m_label, growth_html, curr_label, prev_label, note_html)
             bar_y.append(None)
             bar_colors.append(ATLAS_GRID)
+            bar_line_colors.append(ATLAS_GRID)
             bar_text.append("")
             customdata.append(row_cd)
             na_x.append(m_ts)
@@ -464,7 +538,25 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
             g_float = float(growth_val)
             row_cd = (m_label, growth_html, curr_label, prev_label, "")
             bar_y.append(g_float)
-            bar_colors.append("#3498db" if g_float >= 0 else "#f1c40f")
+            if g_float > 0:
+                intensity = (
+                    float(np.log1p(g_float) / np.log1p(max_pos))
+                    if max_pos > 0
+                    else 1.0
+                )
+                bar_colors.append(_interpolate_hex("#f3f1ff", "#a29bfe", intensity))
+                bar_line_colors.append("#a29bfe")
+            elif g_float < 0:
+                intensity = (
+                    float(np.log1p(abs(g_float)) / np.log1p(max_neg))
+                    if max_neg > 0
+                    else 1.0
+                )
+                bar_colors.append(_interpolate_hex("#d0c9ff", "#6c5ce7", intensity))
+                bar_line_colors.append("#6c5ce7")
+            else:
+                bar_colors.append("#a29bfe")
+                bar_line_colors.append("#a29bfe")
             bar_text.append(f"{g_float:+.1f}%" if show_bar_labels and g_float != 0 else ("0.0%" if show_bar_labels else ""))
             customdata.append(row_cd)
             if g_float == 0.0:
@@ -489,7 +581,11 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
             x=month_starts,
             y=bar_y,
             name="MoM Growth (%)",
-            marker={"color": bar_colors, "line": {"width": 0}},
+            marker={
+                "color": bar_colors,
+                "cornerradius": 6,
+                "line": {"color": bar_line_colors, "width": 0.8},
+            },
             text=bar_text if show_bar_labels else None,
             textposition="outside" if show_bar_labels else None,
             textfont={"size": 10, "color": ATLAS_MUTED},
@@ -543,7 +639,7 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
             "text": (
                 "<b>Monthly Revenue Growth (%)</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
-                "Month-over-month net revenue change • Blue: positive • Yellow: negative • Hollow dot: N/A"
+                "Month-over-month net revenue change • Light violet: positive • Deep violet: negative • Hollow dot: N/A"
                 "</span>"
             ),
             "x": 0.01,
@@ -560,16 +656,7 @@ def build_monthly_growth_figure(trend_df: pd.DataFrame) -> go.Figure:
         height=380,
         margin={"l": 44, "r": 24, "t": 76, "b": 48},
         hovermode="closest",
-        hoverlabel={
-            "bgcolor": "#FFFFFF",
-            "bordercolor": "#D4D4D4",
-            "align": "left",
-            "font": {
-                "family": _PLOT_FONT,
-                "color": ATLAS_TEXT,
-                "size": 12,
-            },
-        },
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         barmode="relative",
         xaxis={
@@ -707,7 +794,7 @@ def compute_category_revenue(
 
 
 def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
-    """Build a vertical Plotly bar chart of Net Revenue (MAD) by product category."""
+    """Build a grouped vertical Plotly bar chart of Net Revenue and Gross Profit by category."""
     ordered = category_df.sort_values(
         by=["net_revenue", "category"],
         ascending=[False, True],
@@ -715,17 +802,11 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     categories = ordered["category"].astype(str).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(categories))]
+    has_profit = "gross_profit" in ordered.columns
 
-    rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     share_labels = (
         [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
         if "revenue_share_pct" in ordered.columns
-        else ["N/A"] * len(ordered)
-    )
-    profit_labels = (
-        [_format_optional_mad(v) for v in ordered["gross_profit"]]
-        if "gross_profit" in ordered.columns
         else ["N/A"] * len(ordered)
     )
     margin_labels = (
@@ -747,9 +828,7 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
     customdata = list(
         zip(
             categories,
-            rev_labels,
             share_labels,
-            profit_labels,
             margin_labels,
             order_labels,
             qty_labels,
@@ -757,38 +836,125 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    numeric_profit = (
+        pd.to_numeric(ordered["gross_profit"], errors="coerce")
+        if has_profit
+        else pd.Series(dtype="float64")
+    )
+    max_rev = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    max_profit = (
+        float(numeric_profit.abs().max()) if has_profit and numeric_profit.notna().any() else 0.0
+    )
+    max_val = max(max_rev, max_profit)
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
+    rev_colors = (
+        TASKATI_INDIGO
+        if has_profit
+        else _multi_gradient_colors(len(categories), _TASKATI_GRADIENT_STOPS)
+    )
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
+            name="Net Revenue",
             x=categories,
-            y=ordered["net_revenue"],
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            y=numeric_rev / scale,
+            marker={"color": rev_colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
             customdata=customdata,
             hovertemplate=(
-                "<b>%{customdata[0]}</b><br>"
-                "Net Revenue: <b>%{customdata[1]}</b><br>"
-                "Share of Revenue: %{customdata[2]}<br>"
-                "Gross Profit: %{customdata[3]}<br>"
-                "Gross Margin: %{customdata[4]}<br>"
-                "Orders: %{customdata[5]}<br>"
-                "Units Sold: %{customdata[6]}"
+                f"<span style='font-size:16px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
                 "<extra></extra>"
             ),
         )
     )
 
+    if has_profit:
+        fig.add_trace(
+            go.Bar(
+                name="Gross Profit",
+                x=categories,
+                y=numeric_profit / scale,
+                marker={"color": TASKATI_PINK, "cornerradius": 8, "line": {"width": 0}},
+                text=[
+                    ""
+                    if pd.isna(v)
+                    else (
+                        f"{float(v) / scale:,.0f}"
+                        if scale == 1.0
+                        else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                    )
+                    for v in numeric_profit
+                ],
+                textposition="outside",
+                textfont={"size": 11, "color": ATLAS_MUTED},
+                cliponaxis=False,
+                customdata=customdata,
+                hovertemplate=(
+                    f"<span style='font-size:16px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                    "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Revenue Share: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
+    title_text = (
+        f"<b>Revenue and Gross Profit by Category ({unit_label})</b>"
+        "<br><span style='font-size:12px;color:#666666;'>"
+        "Sorted by net revenue • Completed orders only"
+        "</span>"
+        if has_profit
+        else f"<b>Revenue by Product Category ({unit_label})</b>"
+        "<br><span style='font-size:12px;color:#666666;'>"
+        "Sorted highest to lowest • Completed orders only"
+        "</span>"
+    )
+
     fig.update_layout(
         title={
-            "text": (
-                "<b>Revenue by Product Category (MAD)</b>"
-                "<br><span style='font-size:12px;color:#666666;'>"
-                "Sorted highest to lowest • Completed orders only"
-                "</span>"
-            ),
+            "text": title_text,
             "x": 0.01,
             "xanchor": "left",
             "font": {"size": 17, "color": ATLAS_NAVY},
@@ -796,16 +962,24 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
         font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        height=400,
-        margin={"l": 20, "r": 24, "t": 78, "b": 54},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
+        height=420,
+        margin={"l": 48, "r": 24, "t": 84, "b": 54},
+        hoverlabel=_TASKATI_HOVERLABEL,
+        barmode="group",
+        bargap=0.26,
+        bargroupgap=0.1,
+        showlegend=has_profit,
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"size": 12, "color": ATLAS_TEXT},
         },
-        showlegend=False,
         xaxis={
-            "title": {"text": "Product Category", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "categoryorder": "array",
             "categoryarray": categories,
             "showgrid": False,
@@ -813,13 +987,16 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_TEXT, "size": 12},
         },
         yaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 10,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
-            "zerolinecolor": ATLAS_GRID,
+            "zeroline": True,
+            "zerolinecolor": "#D5D9E8",
+            "zerolinewidth": 1,
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
     )
@@ -827,9 +1004,9 @@ def build_category_revenue_figure(category_df: pd.DataFrame) -> go.Figure:
 
 
 def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
-    """Render the interactive Revenue by Product Category bar chart."""
+    """Render the interactive Revenue and Gross Profit by Category bar chart."""
     st.markdown(
-        '<p class="atlas-section-heading">Category Revenue Breakdown</p>',
+        '<p class="atlas-section-heading">Category Revenue &amp; Gross Profit</p>',
         unsafe_allow_html=True,
     )
 
@@ -842,8 +1019,8 @@ def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         with st.container(border=True):
             st.info(
                 "No sales data available for the selected filters to display "
-                "revenue by product category. Adjust or reset the filters to "
-                "view category performance."
+                "revenue and gross profit by product category. Adjust or reset "
+                "the filters to view category performance."
             )
         return category_df
 
@@ -893,7 +1070,10 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
 
     # Reverse for display so the #1 highest-revenue product appears at the top.
     display_order = ordered["product_name"].astype(str).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(display_order))]
+    colors = _multi_gradient_colors(
+        len(display_order),
+        (TASKATI_INDIGO, TASKATI_PERIWINKLE, TASKATI_ORCHID),
+    )
 
     rank_labels = (
         [f"#{int(r)}" for r in ordered["rank"]]
@@ -929,15 +1109,39 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     chart_height = max(360, 120 + 36 * len(ordered))
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
-            x=ordered["net_revenue"],
+            x=numeric_rev / scale,
             y=display_order,
             orientation="h",
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
@@ -956,7 +1160,7 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                f"<b>Top {len(ordered)} Products by Revenue (MAD)</b>"
+                f"<b>Top {len(ordered)} Products by Revenue ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Ranked highest to lowest net revenue • Completed orders only"
                 "</span>"
@@ -969,17 +1173,13 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=chart_height,
-        margin={"l": 20, "r": 110, "t": 72, "b": 54},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 24, "r": 64, "t": 72, "b": 48},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -987,7 +1187,9 @@ def build_top_products_figure(top_products_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
         yaxis={
-            "title": {"text": "Product", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
+            "ticklabelstandoff": 10,
             "categoryorder": "array",
             "categoryarray": display_order[::-1],
             "showgrid": False,
@@ -1081,7 +1283,7 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     store_names = ordered["store_name"].astype(str).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(store_names))]
+    colors = _multi_gradient_colors(len(store_names), _TASKATI_GRADIENT_STOPS)
 
     city_labels = (
         ordered["store_city"].astype(str).tolist()
@@ -1129,13 +1331,37 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=store_names,
-            y=ordered["net_revenue"],
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v) / 1_000_000:,.2f}M" if float(v) >= 1_000_000 else f"{float(v):,.0f}" for v in ordered["net_revenue"]],
+            y=numeric_rev / scale,
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
@@ -1158,7 +1384,7 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                "<b>Revenue by Store (MAD)</b>"
+                f"<b>Revenue by Store ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Sorted highest to lowest net revenue • Completed orders only"
                 "</span>"
@@ -1171,15 +1397,12 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=420,
-        margin={"l": 20, "r": 24, "t": 78, "b": 78},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 48, "r": 24, "t": 78, "b": 72},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Store", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "categoryorder": "array",
             "categoryarray": store_names,
             "tickangle": tick_angle,
@@ -1188,9 +1411,10 @@ def build_store_revenue_figure(store_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_TEXT, "size": 11},
         },
         yaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 10,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -1307,7 +1531,7 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     cities = ordered["store_city"].astype(str).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(cities))]
+    colors = _multi_gradient_colors(len(cities), _TASKATI_GRADIENT_STOPS)
 
     rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     share_labels = (
@@ -1349,13 +1573,37 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=cities,
-            y=ordered["net_revenue"],
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            y=numeric_rev / scale,
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
@@ -1376,7 +1624,7 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                "<b>Revenue by Store City (MAD)</b>"
+                f"<b>Revenue by Store City ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Grouped by store branch city (store_city) • Sorted highest to lowest"
                 "</span>"
@@ -1389,15 +1637,12 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=400,
-        margin={"l": 20, "r": 24, "t": 78, "b": 54},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 48, "r": 24, "t": 78, "b": 54},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Store City", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "categoryorder": "array",
             "categoryarray": cities,
             "showgrid": False,
@@ -1405,9 +1650,10 @@ def build_store_city_revenue_figure(city_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_TEXT, "size": 12},
         },
         yaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 10,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -1568,7 +1814,7 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
     ).reset_index(drop=True)
 
     segments = ordered["customer_segment"].astype(str).tolist()
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(segments))]
+    colors = _multi_gradient_colors(len(segments), _TASKATI_GRADIENT_STOPS)
 
     rev_labels = [_format_optional_mad(v) for v in ordered["net_revenue"]]
     share_labels = (
@@ -1616,13 +1862,37 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
             x=segments,
-            y=ordered["net_revenue"],
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            y=numeric_rev / scale,
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
@@ -1644,7 +1914,7 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                "<b>Revenue by Customer Segment (MAD)</b>"
+                f"<b>Revenue by Customer Segment ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Sorted highest to lowest net revenue • Completed orders only"
                 "</span>"
@@ -1657,15 +1927,12 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=400,
-        margin={"l": 20, "r": 24, "t": 78, "b": 54},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 48, "r": 24, "t": 78, "b": 54},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Customer Segment", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
             "categoryorder": "array",
             "categoryarray": segments,
             "showgrid": False,
@@ -1673,9 +1940,10 @@ def build_customer_segment_figure(segment_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_TEXT, "size": 12},
         },
         yaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "ticklabelstandoff": 10,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -1841,7 +2109,10 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
         f"{name} ({cid})" if name_counts[name] > 1 else name
         for name, cid in zip(raw_names, ordered["customer_id"].astype(str).tolist(), strict=True)
     ]
-    colors = [ATLAS_NAVY if idx == 0 else ATLAS_BLUE for idx in range(len(display_labels))]
+    colors = _multi_gradient_colors(
+        len(display_labels),
+        (TASKATI_ORCHID, TASKATI_PINK, TASKATI_PERIWINKLE),
+    )
 
     rank_labels = (
         [f"#{int(r)}" for r in ordered["rank"]]
@@ -1897,15 +2168,39 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
         )
     )
 
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    max_val = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
     chart_height = max(360, 120 + 36 * len(ordered))
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
-            x=ordered["net_revenue"],
+            x=numeric_rev / scale,
             y=display_labels,
             orientation="h",
-            marker={"color": colors, "line": {"width": 0}},
-            text=[f"{float(v):,.0f} MAD" for v in ordered["net_revenue"]],
+            marker={"color": colors, "cornerradius": 8, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
             textposition="outside",
             textfont={"size": 11, "color": ATLAS_MUTED},
             cliponaxis=False,
@@ -1927,7 +2222,7 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title={
             "text": (
-                f"<b>Top {len(ordered)} Customers by Revenue (MAD)</b>"
+                f"<b>Top {len(ordered)} Customers by Revenue ({unit_label})</b>"
                 "<br><span style='font-size:12px;color:#666666;'>"
                 "Ranked highest to lowest net revenue (ties broken by customer ID) • Completed orders only"
                 "</span>"
@@ -1940,17 +2235,13 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
         height=chart_height,
-        margin={"l": 20, "r": 110, "t": 72, "b": 54},
-        hoverlabel={
-            "bgcolor": ATLAS_NAVY,
-            "bordercolor": ATLAS_NAVY,
-            "font": {"color": "#FFFFFF", "size": 12},
-        },
+        margin={"l": 24, "r": 64, "t": 72, "b": 48},
+        hoverlabel=_TASKATI_HOVERLABEL,
         showlegend=False,
         xaxis={
-            "title": {"text": "Net Revenue (MAD)", "font": {"size": 12, "color": ATLAS_MUTED}},
-            "tickformat": ",.0f",
-            "ticksuffix": " MAD",
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
             "rangemode": "tozero",
             "gridcolor": ATLAS_GRID,
             "gridwidth": 1,
@@ -1958,7 +2249,9 @@ def build_top_customers_figure(top_customers_df: pd.DataFrame) -> go.Figure:
             "tickfont": {"color": ATLAS_MUTED, "size": 11},
         },
         yaxis={
-            "title": {"text": "Customer", "font": {"size": 12, "color": ATLAS_MUTED}},
+            "title": None,
+            "automargin": True,
+            "ticklabelstandoff": 10,
             "categoryorder": "array",
             "categoryarray": display_labels[::-1],
             "showgrid": False,

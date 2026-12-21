@@ -638,7 +638,7 @@ def render_etl_status_cards(
         st.caption(" · ".join(meta_parts))
 
     # Full record reconciliation table
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_dq_reconciliation"):
         st.markdown("**Pipeline Record Reconciliation**")
         raw = reconciliation["raw"]
         accepted = reconciliation["accepted"]
@@ -691,13 +691,13 @@ def render_quality_checks_table(
     )
 
     if error_message:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_dq_checks_error"):
             st.error(f"Unable to display quality checks: {error_message}")
         return pd.DataFrame(columns=["check_name", "status", "passed", "detail"])
 
     checks_df = build_quality_checks_table(report)
     if checks_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_dq_checks_empty"):
             st.warning("No quality gate check results were found in the latest quality report.")
         return checks_df
 
@@ -705,7 +705,7 @@ def render_quality_checks_table(
     passed_count = int((checks_df["status"] == "PASS").sum())
     total_count = len(checks_df)
 
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_dq_checks"):
         if failed_count > 0:
             st.error(
                 f"**{failed_count} of {total_count}** quality gate checks failed "
@@ -738,7 +738,7 @@ def render_rejection_reasons_breakdown(
     """Render Section 2B: rejection reasons chart, table, and optional Parquet preview."""
     reasons_df = build_rejection_reasons_df(report)
 
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_dq_rejection_reasons"):
         if reasons_df.empty:
             st.info("No rejection reason breakdown available in the latest quality report.")
         else:
@@ -794,11 +794,11 @@ def render_transaction_explorer(
     )
 
     if df is None:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_dq_transactions_nodata"):
             st.info("Transaction data is currently unavailable. Check the warehouse connection.")
         return pd.DataFrame()
 
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_dq_transactions"):
         controls_col, export_col = st.columns([4, 1], vertical_alignment="bottom")
         with controls_col:
             search_query = st.text_input(

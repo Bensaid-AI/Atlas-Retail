@@ -4,6 +4,9 @@ primaryColor = "#171717"
 backgroundColor = "#FAFAFA"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#171717"
+dataframeHeaderTextColor = "#000000"
+dataframeHeaderBackgroundColor = "#F8F9FC"
+dataframeBorderColor = "#EAEAEA"
 font = "sans serif"
 
 [client]

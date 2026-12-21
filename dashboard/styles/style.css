@@ -869,11 +869,116 @@ section[data-testid="stSidebar"] .atlas-sidebar-meta strong {
 }
 
 /* Chart card container styling (matches KPI & header cards) */
-[data-testid="stVerticalBlockBorderWrapper"] {
-    background-color: var(--geist-surface);
-    border: 1px solid var(--geist-border);
-    border-radius: 8px;
-    box-shadow: var(--geist-shadow-sm);
+[data-testid="stVerticalBlockBorderWrapper"],
+[class*="st-key-atlas_card_"] {
+    background-color: var(--geist-surface) !important;
+    border: 1px solid var(--geist-border) !important;
+    border-radius: 8px !important;
+    box-shadow: var(--geist-shadow-sm) !important;
+}
+
+[class*="st-key-atlas_card_"] [data-baseweb="select"] > div {
+    background-color: #FFFFFF !important;
+}
+
+.st-key-atlas_card_drilldown [data-testid="stSelectbox"] {
+    margin-bottom: 0 !important;
+}
+
+/* Clean borderless SaaS table card framing for drill-down table */
+.st-key-atlas_card_drilldown_table [data-testid="stDataFrame"],
+.st-key-atlas_card_drilldown_table [data-testid="stDataFrame"] > div {
+    border: none !important;
+    border-radius: 6px !important;
+    background-color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+/* Geist-style footer bar: Export CSV on left, pagination on right */
+.st-key-atlas_drilldown_pagination {
+    border-top: 1px solid var(--geist-border) !important;
+    margin-top: 0.35rem !important;
+    padding-top: 0.7rem !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+}
+
+.st-key-atlas_drilldown_page_controls {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    justify-content: flex-end !important;
+}
+
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] {
+    width: auto !important;
+    flex: 0 0 auto !important;
+}
+
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button {
+    border: 1px solid var(--geist-border) !important;
+    background-color: var(--geist-surface) !important;
+    padding: 0 0.75rem !important;
+}
+
+.st-key-atlas_drilldown_pagination [data-testid="stDownloadButton"] button:hover {
+    background-color: var(--geist-surface-subtle) !important;
+    border-color: var(--geist-border-strong) !important;
+}
+
+.st-key-atlas_drilldown_pagination [data-testid="stButton"],
+.st-key-atlas_drilldown_pagination [data-testid="stMarkdown"],
+.st-key-atlas_drilldown_pagination [data-testid="stMarkdownContainer"],
+.st-key-atlas_drilldown_pagination [data-testid="stMarkdownContainer"] p {
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+}
+
+.st-key-atlas_drilldown_pagination button {
+    height: 2.1rem !important;
+    min-height: 2.1rem !important;
+    min-width: 2.1rem !important;
+    padding: 0 0.55rem !important;
+    border-radius: 7px !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    color: var(--geist-foreground) !important;
+    box-shadow: none !important;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+
+.st-key-atlas_drilldown_pagination button[kind="tertiary"] {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+}
+
+.st-key-atlas_drilldown_pagination button[kind="tertiary"]:hover:not(:disabled) {
+    background-color: var(--geist-surface-subtle) !important;
+    color: var(--geist-black) !important;
+}
+
+.st-key-atlas_drilldown_pagination button[kind="secondary"] {
+    background-color: var(--geist-surface-subtle) !important;
+    border: 1px solid var(--geist-border-strong) !important;
+    color: var(--geist-black) !important;
+    font-weight: 600 !important;
+}
+
+.st-key-atlas_drilldown_pagination button:disabled {
+    opacity: 0.38 !important;
+    cursor: not-allowed !important;
+}
+
+.atlas-pagination-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1rem;
+    height: 2.1rem;
+    font-size: 0.9rem;
+    color: var(--geist-text-subtle);
+    user-select: none;
 }
 
 /* Rounded corners, subtle border & soft elevation on Plotly hover cards (Geist popover look) */

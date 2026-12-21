@@ -392,7 +392,7 @@ def render_revenue_trend_chart(
         return pd.DataFrame()
 
     if trend_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_revenue_trend_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "the monthly revenue trend. Adjust or reset the filters to "
@@ -401,7 +401,7 @@ def render_revenue_trend_chart(
         return trend_df
 
     fig = build_revenue_trend_figure(trend_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_revenue_trend"):
         st.plotly_chart(
             fig,
             width="stretch",
@@ -721,7 +721,7 @@ def render_monthly_growth_chart(
         series_df = trend_df
 
     if series_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_monthly_growth_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "monthly revenue growth. Adjust or reset the filters to view "
@@ -737,7 +737,7 @@ def render_monthly_growth_chart(
         has_valid_growth = bool(np.isfinite(vals).any())
 
     if not has_valid_growth:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_monthly_growth_unavailable"):
             st.info(
                 "Monthly revenue growth is unavailable for the selected period. "
                 "At least two consecutive calendar months with positive "
@@ -746,7 +746,7 @@ def render_monthly_growth_chart(
         return series_df
 
     fig = build_monthly_growth_figure(series_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_monthly_growth"):
         st.plotly_chart(
             fig,
             width="stretch",
@@ -1023,7 +1023,7 @@ def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame()
 
     if category_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_category_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "revenue and gross profit by product category. Adjust or reset "
@@ -1032,7 +1032,7 @@ def render_category_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return category_df
 
     fig = build_category_revenue_figure(category_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_category"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return category_df
@@ -1224,7 +1224,7 @@ def render_top_products_chart(
         return pd.DataFrame()
 
     if top_products_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_top_products_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "top products by revenue. Adjust or reset the filters to view "
@@ -1233,7 +1233,7 @@ def render_top_products_chart(
         return top_products_df
 
     fig = build_top_products_figure(top_products_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_top_products"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return top_products_df
@@ -1445,7 +1445,7 @@ def render_store_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame()
 
     if store_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_store_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "revenue by store. Adjust or reset the filters to view store "
@@ -1454,7 +1454,7 @@ def render_store_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return store_df
 
     fig = build_store_revenue_figure(store_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_store"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return store_df
@@ -1684,7 +1684,7 @@ def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame()
 
     if city_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_store_city_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "revenue by store city. Adjust or reset the filters to view "
@@ -1693,7 +1693,7 @@ def render_store_city_revenue_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return city_df
 
     fig = build_store_city_revenue_figure(city_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_store_city"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return city_df
@@ -1974,7 +1974,7 @@ def render_customer_segment_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame()
 
     if segment_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_segment_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "revenue by customer segment. Adjust or reset the filters to "
@@ -1983,7 +1983,7 @@ def render_customer_segment_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return segment_df
 
     fig = build_customer_segment_figure(segment_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_segment"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return segment_df
@@ -2286,7 +2286,7 @@ def render_top_customers_chart(
         return pd.DataFrame()
 
     if top_customers_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_top_customers_empty"):
             st.info(
                 "No sales data available for the selected filters to display "
                 "top customers by revenue. Adjust or reset the filters to view "
@@ -2295,7 +2295,7 @@ def render_top_customers_chart(
         return top_customers_df
 
     fig = build_top_customers_figure(top_customers_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_top_customers"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     return top_customers_df
@@ -2570,7 +2570,7 @@ def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return pd.DataFrame()
 
     if products_df.empty:
-        with st.container(border=True):
+        with st.container(border=True, key="atlas_card_quantity_margin_empty"):
             st.info(
                 "No product data with defined gross margin is available for the "
                 "selected filters. Adjust or reset the filters to view quantity "
@@ -2579,7 +2579,7 @@ def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
         return products_df
 
     fig = build_quantity_margin_figure(products_df)
-    with st.container(border=True):
+    with st.container(border=True, key="atlas_card_quantity_margin"):
         st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
 
     if df is not None and "product_id" in df.columns:
@@ -2592,3 +2592,600 @@ def render_quantity_margin_chart(df: pd.DataFrame | None) -> pd.DataFrame:
             )
 
     return products_df
+
+
+def compute_category_product_drilldown(
+    df: pd.DataFrame | None,
+    *,
+    selected_category: str | None = None,
+) -> tuple[pd.DataFrame, str | None]:
+    """Compute OLAP drill-down data from category summary to product detail.
+
+    Delegates to ``retail_bi.analytics.olap.drill_down_data()``.
+    When ``selected_category`` is ``None`` (or ``"All Categories"``), returns
+    category-level totals. Otherwise returns product-level totals filtered to
+    that category.
+    """
+    if df is None or (df.empty and len(df.columns) == 0):
+        return pd.DataFrame(), None
+
+    is_product_level = bool(
+        selected_category and selected_category.strip() != "All Categories"
+    )
+    required_cols = (
+        ("category", "product_id", "product_name", "net_revenue")
+        if is_product_level
+        else ("category", "net_revenue")
+    )
+    missing_cols = [col for col in required_cols if col not in df.columns]
+    if missing_cols:
+        return (
+            pd.DataFrame(),
+            f"Cannot build drill-down view: missing required column(s) {missing_cols}.",
+        )
+
+    if df.empty:
+        return pd.DataFrame(), None
+
+    try:
+        if is_product_level:
+            grouped = drill_down_data(
+                df,
+                hierarchy="product",
+                level="product",
+                filters={"category": selected_category},
+            )
+        else:
+            grouped = drill_down_data(df, hierarchy="product", level="category")
+    except (SchemaValidationError, InvalidFilterError) as exc:
+        return pd.DataFrame(), str(exc)
+
+    if grouped.empty:
+        return grouped, None
+
+    tie_col = "product_id" if is_product_level else "category"
+    ordered = grouped.sort_values(
+        by=["net_revenue", tie_col],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    total_rev = float(ordered["net_revenue"].sum())
+    if total_rev > 0.0:
+        ordered["revenue_share_pct"] = (
+            ordered["net_revenue"].astype(float) / total_rev
+        ) * 100.0
+    else:
+        ordered["revenue_share_pct"] = float("nan")
+
+    return ordered, None
+
+
+def build_category_drilldown_figure(
+    drill_df: pd.DataFrame,
+    *,
+    selected_category: str | None = None,
+) -> go.Figure:
+    """Build a horizontal grouped bar chart for Category-to-Product drill-down."""
+    is_product_level = bool(
+        selected_category and selected_category.strip() != "All Categories"
+    )
+    label_col = "product_name" if is_product_level else "category"
+    tie_col = "product_id" if is_product_level else "category"
+
+    ordered = drill_df.sort_values(
+        by=["net_revenue", tie_col],
+        ascending=[False, True],
+        na_position="last",
+    ).reset_index(drop=True)
+
+    raw_labels = ordered[label_col].astype(str).tolist()
+    if is_product_level and "product_id" in ordered.columns:
+        counts = pd.Series(raw_labels).value_counts()
+        display_labels = [
+            f"{name} ({pid})" if counts[name] > 1 else name
+            for name, pid in zip(
+                raw_labels, ordered["product_id"].astype(str).tolist(), strict=True
+            )
+        ]
+    else:
+        display_labels = raw_labels
+
+    has_profit = "gross_profit" in ordered.columns
+
+    share_labels = (
+        [_format_optional_pct(v) for v in ordered["revenue_share_pct"]]
+        if "revenue_share_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    margin_labels = (
+        [_format_optional_pct(v) for v in ordered["gross_margin_pct"]]
+        if "gross_margin_pct" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    order_labels = (
+        [_format_optional_count(v) for v in ordered["order_count"]]
+        if "order_count" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+    qty_labels = (
+        [_format_optional_count(v) for v in ordered["quantity"]]
+        if "quantity" in ordered.columns
+        else ["N/A"] * len(ordered)
+    )
+
+    customdata = list(
+        zip(
+            raw_labels,
+            share_labels,
+            margin_labels,
+            order_labels,
+            qty_labels,
+            strict=True,
+        )
+    )
+
+    numeric_rev = pd.to_numeric(ordered["net_revenue"], errors="coerce")
+    numeric_profit = (
+        pd.to_numeric(ordered["gross_profit"], errors="coerce")
+        if has_profit
+        else pd.Series(dtype="float64")
+    )
+    max_rev = float(numeric_rev.abs().max()) if numeric_rev.notna().any() else 0.0
+    max_profit = (
+        float(numeric_profit.abs().max())
+        if has_profit and numeric_profit.notna().any()
+        else 0.0
+    )
+    max_val = max(max_rev, max_profit)
+    if max_val >= 1_000_000:
+        scale = 1_000_000.0
+        unit_label = f"Millions {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    elif max_val >= 1_000:
+        scale = 1_000.0
+        unit_label = f"Thousands {CURRENCY_CODE}"
+        tick_format = ",.1~f"
+    else:
+        scale = 1.0
+        unit_label = CURRENCY_CODE
+        tick_format = ",.0f"
+
+    rev_colors = (
+        TASKATI_INDIGO
+        if has_profit
+        else _multi_gradient_colors(len(display_labels), _TASKATI_GRADIENT_STOPS)
+    )
+    share_caption = "Category Share" if is_product_level else "Revenue Share"
+
+    fig = go.Figure()
+    fig.add_trace(
+        go.Bar(
+            name="Net Revenue",
+            x=numeric_rev / scale,
+            y=display_labels,
+            orientation="h",
+            marker={"color": rev_colors, "cornerradius": 6, "line": {"width": 0}},
+            text=[
+                ""
+                if pd.isna(v)
+                else (
+                    f"{float(v) / scale:,.0f}"
+                    if scale == 1.0
+                    else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                )
+                for v in numeric_rev
+            ],
+            textposition="outside",
+            textfont={"size": 10 if is_product_level else 11, "color": ATLAS_MUTED},
+            cliponaxis=False,
+            customdata=customdata,
+            hovertemplate=(
+                f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                f"<span style='font-size:11px;color:#666666;'>{share_caption}: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
+                "<extra></extra>"
+            ),
+        )
+    )
+
+    if has_profit:
+        fig.add_trace(
+            go.Bar(
+                name="Gross Profit",
+                x=numeric_profit / scale,
+                y=display_labels,
+                orientation="h",
+                marker={"color": TASKATI_PINK, "cornerradius": 6, "line": {"width": 0}},
+                text=[
+                    ""
+                    if pd.isna(v)
+                    else (
+                        f"{float(v) / scale:,.0f}"
+                        if scale == 1.0
+                        else f"{float(v) / scale:,.1f}".rstrip("0").rstrip(".")
+                    )
+                    for v in numeric_profit
+                ],
+                textposition="outside",
+                textfont={"size": 10 if is_product_level else 11, "color": ATLAS_MUTED},
+                cliponaxis=False,
+                customdata=customdata,
+                hovertemplate=(
+                    f"<span style='font-size:15px;color:{TASKATI_INDIGO};'><b>%{{customdata[0]}}</b></span><br>"
+                    "<span style='font-size:8px;color:#E6E8F0;'>──────────────────────</span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Gross Margin: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[2]}</b></span><br>"
+                    f"<span style='font-size:11px;color:#666666;'>{share_caption}: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[1]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Orders: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[3]}</b></span><br>"
+                    "<span style='font-size:11px;color:#666666;'>Units Sold: </span>"
+                    "<span style='font-size:11px;color:#1E2235;'><b>%{customdata[4]}</b></span>"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
+    if is_product_level:
+        title_text = (
+            f"<b>Products in {selected_category} ({unit_label})</b>"
+            "<br><span style='font-size:12px;color:#666666;'>"
+            f"Drill-down level: Product ({len(ordered)} items) • Sorted by net revenue"
+            "</span>"
+        )
+        chart_height = max(400, 110 + 30 * len(ordered))
+    else:
+        title_text = (
+            f"<b>Category Overview ({unit_label})</b>"
+            "<br><span style='font-size:12px;color:#666666;'>"
+            "Drill-down level: Category • Select a category above to inspect its products"
+            "</span>"
+        )
+        chart_height = max(360, 130 + 44 * len(ordered))
+
+    fig.update_layout(
+        title={
+            "text": title_text,
+            "x": 0.01,
+            "xanchor": "left",
+            "font": {"size": 17, "color": ATLAS_NAVY},
+        },
+        font={"family": _PLOT_FONT, "color": ATLAS_TEXT, "size": 12},
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        height=chart_height,
+        margin={"l": 24, "r": 58, "t": 70, "b": 48},
+        hoverlabel=_TASKATI_HOVERLABEL,
+        barmode="group",
+        bargap=0.28,
+        bargroupgap=0.08,
+        showlegend=has_profit,
+        legend={
+            "orientation": "h",
+            "yanchor": "bottom",
+            "y": 1.02,
+            "xanchor": "right",
+            "x": 1.0,
+            "font": {"size": 12, "color": ATLAS_TEXT},
+        },
+        xaxis={
+            "title": None,
+            "automargin": True,
+            "tickformat": tick_format,
+            "rangemode": "tozero",
+            "gridcolor": ATLAS_GRID,
+            "gridwidth": 1,
+            "zeroline": True,
+            "zerolinecolor": "#D5D9E8",
+            "zerolinewidth": 1,
+            "tickfont": {"color": ATLAS_MUTED, "size": 11},
+        },
+        yaxis={
+            "title": None,
+            "automargin": True,
+            "ticklabelstandoff": 10,
+            "categoryorder": "array",
+            "categoryarray": display_labels[::-1],
+            "showgrid": False,
+            "linecolor": ATLAS_GRID,
+            "tickfont": {"color": ATLAS_TEXT, "size": 11 if is_product_level else 12},
+        },
+    )
+    return fig
+
+
+def render_category_drilldown_section(df: pd.DataFrame | None) -> pd.DataFrame:
+    """Render the interactive Category-to-Product drill-down selector, chart, and table."""
+    st.markdown(
+        '<p class="atlas-section-heading">Category-to-Product Drill-Down</p>',
+        unsafe_allow_html=True,
+    )
+
+    if df is None or (df.empty and len(df.columns) == 0):
+        with st.container(border=True, key="atlas_card_drilldown_nodata"):
+            st.info(
+                "No sales data available for the selected filters to drill down "
+                "from category to product. Adjust or reset the filters to explore "
+                "product details."
+            )
+        return pd.DataFrame()
+
+    if "category" not in df.columns:
+        st.error("Cannot build drill-down view: missing required column 'category'.")
+        return pd.DataFrame()
+
+    if df.empty:
+        with st.container(border=True, key="atlas_card_drilldown_empty"):
+            st.info(
+                "No records match the currently selected filters. Adjust or reset "
+                "the filters to drill down into categories and products."
+            )
+        return pd.DataFrame()
+
+    available_categories = sorted(df["category"].dropna().astype(str).unique().tolist())
+    options = ["All Categories", *available_categories]
+
+    state_key = "atlas_drilldown_category"
+    if len(available_categories) == 1:
+        default_selection = available_categories[0]
+        if st.session_state.get(state_key) not in available_categories:
+            st.session_state[state_key] = default_selection
+    elif st.session_state.get(state_key) not in options:
+        st.session_state[state_key] = "All Categories"
+
+    drill_df = pd.DataFrame()
+    with st.container(border=True, key="atlas_card_drilldown", gap="xxsmall"):
+        ctrl_col, _ = st.columns([1.4, 2.6], vertical_alignment="bottom")
+        with ctrl_col:
+            selected_label = st.selectbox(
+                "Select category to drill down",
+                options=options if len(available_categories) > 1 else available_categories,
+                key=state_key,
+                help=(
+                    "Choose 'All Categories' for the category summary, or pick a "
+                    "single category to inspect every product inside it."
+                ),
+            )
+
+        is_product_level = selected_label != "All Categories"
+        drill_df, error_message = compute_category_product_drilldown(
+            df,
+            selected_category=selected_label if is_product_level else None,
+        )
+        if error_message:
+            st.error(error_message)
+            return pd.DataFrame()
+
+        if drill_df.empty:
+            st.info(
+                "No sales records found for the selected category and active filters."
+            )
+            return drill_df
+
+        fig = build_category_drilldown_figure(
+            drill_df,
+            selected_category=selected_label if is_product_level else None,
+        )
+        st.plotly_chart(fig, width="stretch", theme=None, config=_PLOTLY_CONFIG)
+
+    # Formatted detail table matching the current drill-down level.
+    display_cols = (
+        ["product_id", "product_name"] if is_product_level else ["category"]
+    )
+    for col in (
+        "net_revenue",
+        "cost",
+        "gross_profit",
+        "gross_margin_pct",
+        "revenue_share_pct",
+        "quantity",
+        "order_count",
+    ):
+        if col in drill_df.columns:
+            display_cols.append(col)
+
+    column_config: dict[str, object] = {
+        "category": st.column_config.TextColumn("CATEGORY", alignment="left"),
+        "product_id": st.column_config.TextColumn("PRODUCT ID", alignment="left"),
+        "product_name": st.column_config.TextColumn("PRODUCT", alignment="center"),
+        "net_revenue": st.column_config.NumberColumn(
+            "NET REVENUE", format="%.2f MAD", alignment="center"
+        ),
+        "cost": st.column_config.NumberColumn("COGS", format="%.2f MAD", alignment="center"),
+        "gross_profit": st.column_config.NumberColumn(
+            "GROSS PROFIT", format="%.2f MAD", alignment="center"
+        ),
+        "gross_margin_pct": st.column_config.NumberColumn(
+            "GROSS MARGIN", format="%.2f%%", alignment="center"
+        ),
+        "revenue_share_pct": st.column_config.NumberColumn(
+            "CATEGORY SHARE" if is_product_level else "REVENUE SHARE",
+            format="%.2f%%",
+            alignment="center",
+        ),
+        "quantity": st.column_config.NumberColumn("UNITS SOLD", format="%d", alignment="center"),
+        "order_count": st.column_config.NumberColumn("ORDERS", format="%d", alignment="center"),
+    }
+
+    table_df = drill_df[display_cols].copy()
+    page_size = 10
+    total_rows = len(table_df)
+    total_pages = max(1, (total_rows + page_size - 1) // page_size)
+    page_key = "atlas_drilldown_page"
+    scope_key = "atlas_drilldown_page_scope"
+    current_scope = (selected_label, total_rows)
+    if st.session_state.get(scope_key) != current_scope:
+        st.session_state[scope_key] = current_scope
+        st.session_state[page_key] = 1
+
+    current_page = int(st.session_state.get(page_key, 1))
+    current_page = min(max(current_page, 1), total_pages)
+    st.session_state[page_key] = current_page
+
+    start_idx = (current_page - 1) * page_size
+    end_idx = min(start_idx + page_size, total_rows)
+    page_df = table_df.iloc[start_idx:end_idx].copy()
+
+    # Apply subtle SaaS table styling via Pandas Styler while keeping native sort/search/resize.
+    id_col = "product_id" if is_product_level else "category"
+    styled_page: pd.DataFrame | object = page_df
+    if not page_df.empty:
+        styler = page_df.style
+        body_cols = [
+            col for col in page_df.columns if col not in (id_col, "gross_margin_pct")
+        ]
+        if body_cols:
+            styler = styler.set_properties(
+                subset=body_cols,
+                **{"color": "#666666"},
+            )
+        styler = styler.set_properties(
+            subset=[id_col],
+            **{"color": TASKATI_INDIGO},
+        )
+        if "gross_margin_pct" in page_df.columns:
+            valid_margins = pd.to_numeric(table_df["gross_margin_pct"], errors="coerce").dropna()
+            median_margin = float(valid_margins.median()) if not valid_margins.empty else 0.0
+
+            def _margin_badge_style(val: object) -> str:
+                if pd.isna(val):
+                    return "color: #8A90A2;"
+                num = float(val)
+                if num < 10.0:
+                    return "background-color: #FEF2F2; color: #B42318;"
+                if num < median_margin:
+                    return "background-color: #FFFBEB; color: #B45309;"
+                return "background-color: #ECFDF3; color: #067647;"
+
+            styler = styler.map(_margin_badge_style, subset=["gross_margin_pct"])
+        styled_page = styler
+
+    row_px = 46
+    table_height = 42 + row_px * max(len(page_df), 1)
+
+    export_df = table_df.copy()
+    for col in ("net_revenue", "cost", "gross_profit", "gross_margin_pct", "revenue_share_pct"):
+        if col in export_df.columns:
+            export_df[col] = pd.to_numeric(export_df[col], errors="coerce").round(2)
+    export_df = export_df.rename(
+        columns={
+            "category": "Category",
+            "product_id": "Product ID",
+            "product_name": "Product",
+            "net_revenue": "Net Revenue (MAD)",
+            "cost": "COGS (MAD)",
+            "gross_profit": "Gross Profit (MAD)",
+            "gross_margin_pct": "Gross Margin (%)",
+            "revenue_share_pct": (
+                "Category Share (%)" if is_product_level else "Revenue Share (%)"
+            ),
+            "quantity": "Units Sold",
+            "order_count": "Orders",
+        }
+    )
+    excel_csv_bytes = (
+        "sep=;\r\n" + export_df.to_csv(index=False, sep=";", decimal=",")
+    ).encode("utf-8-sig")
+    export_slug = (
+        str(selected_label).lower().replace(" ", "_") if is_product_level else "categories"
+    )
+
+    with st.container(border=True, key="atlas_card_drilldown_table", gap="small"):
+        st.dataframe(
+            styled_page,
+            width="stretch",
+            height=table_height,
+            row_height=row_px,
+            hide_index=True,
+            column_config={k: v for k, v in column_config.items() if k in display_cols},
+        )
+        with st.container(
+            key="atlas_drilldown_pagination",
+            horizontal=True,
+            wrap=False,
+            horizontal_alignment="distribute",
+            vertical_alignment="center",
+            gap="small",
+        ):
+            st.download_button(
+                label="Export CSV (Excel)",
+                data=excel_csv_bytes,
+                file_name=f"atlas_drilldown_{export_slug}.csv",
+                mime="text/csv",
+                key="atlas_drilldown_export_csv_btn",
+                type="tertiary",
+                icon=":material/download:",
+                help="Downloads all rows formatted for Excel with separate columns and rounded decimals.",
+            )
+            if total_pages > 1:
+                # Build compact page window with ellipsis when total_pages > 5.
+                if total_pages <= 5:
+                    page_items: list[int | None] = list(range(1, total_pages + 1))
+                elif current_page <= 3:
+                    page_items = [1, 2, 3, None, total_pages]
+                elif current_page >= total_pages - 2:
+                    page_items = [1, None, total_pages - 2, total_pages - 1, total_pages]
+                else:
+                    page_items = [
+                        1,
+                        None,
+                        current_page - 1,
+                        current_page,
+                        current_page + 1,
+                        None,
+                        total_pages,
+                    ]
+
+                with st.container(
+                    key="atlas_drilldown_page_controls",
+                    horizontal=True,
+                    wrap=False,
+                    horizontal_alignment="right",
+                    vertical_alignment="center",
+                    gap="xxsmall",
+                ):
+                    st.button(
+                        "Previous",
+                        key="atlas_drilldown_prev_btn",
+                        type="tertiary",
+                        icon=":material/chevron_left:",
+                        icon_position="left",
+                        disabled=current_page <= 1,
+                        on_click=st.session_state.__setitem__,
+                        args=(page_key, current_page - 1),
+                    )
+                    for idx, item in enumerate(page_items):
+                        if item is None:
+                            st.markdown(
+                                "<span class='atlas-pagination-ellipsis'>&hellip;</span>",
+                                unsafe_allow_html=True,
+                            )
+                        else:
+                            is_active = item == current_page
+                            st.button(
+                                str(item),
+                                key=f"atlas_drilldown_page_btn_{idx}_{item}",
+                                type="secondary" if is_active else "tertiary",
+                                on_click=st.session_state.__setitem__,
+                                args=(page_key, item),
+                            )
+                    st.button(
+                        "Next",
+                        key="atlas_drilldown_next_btn",
+                        type="tertiary",
+                        icon=":material/chevron_right:",
+                        icon_position="right",
+                        disabled=current_page >= total_pages,
+                        on_click=st.session_state.__setitem__,
+                        args=(page_key, current_page + 1),
+                    )
+
+    return drill_df

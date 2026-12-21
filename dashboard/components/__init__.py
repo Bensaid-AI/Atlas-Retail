@@ -1,6 +1,7 @@
 """Reusable UI layout and filter helpers for the Atlas Retail Streamlit dashboard."""
 
 from dashboard.components.charts import (
+    build_category_drilldown_figure,
     build_category_revenue_figure,
     build_customer_segment_figure,
     build_monthly_growth_figure,
@@ -10,6 +11,7 @@ from dashboard.components.charts import (
     build_store_revenue_figure,
     build_top_customers_figure,
     build_top_products_figure,
+    compute_category_product_drilldown,
     compute_category_revenue,
     compute_customer_segment_revenue,
     compute_monthly_revenue_trend,
@@ -19,6 +21,7 @@ from dashboard.components.charts import (
     compute_top_customers_revenue,
     compute_top_products_revenue,
     get_verified_calendar_months,
+    render_category_drilldown_section,
     render_category_revenue_chart,
     render_customer_segment_chart,
     render_monthly_growth_chart,
@@ -99,6 +102,7 @@ __all__ = [
     "STATE_FILTERED_ROW_COUNT",
     "STATE_RAW_ROW_COUNT",
     "TRANSACTION_DISPLAY_COLUMNS",
+    "build_category_drilldown_figure",
     "build_category_revenue_figure",
     "build_customer_segment_figure",
     "build_executive_kpi_cards",
@@ -112,6 +116,7 @@ __all__ = [
     "build_store_revenue_figure",
     "build_top_customers_figure",
     "build_top_products_figure",
+    "compute_category_product_drilldown",
     "compute_category_revenue",
     "compute_customer_segment_revenue",
     "compute_kpis_from_frame",
@@ -138,6 +143,7 @@ __all__ = [
     "load_rejected_records",
     "load_styles",
     "load_warehouse_metadata",
+    "render_category_drilldown_section",
     "render_category_revenue_chart",
     "render_customer_segment_chart",
     "render_etl_status_cards",

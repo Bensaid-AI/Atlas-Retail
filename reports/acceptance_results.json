@@ -1,0 +1,524 @@
+{
+  "verified_at": "2026-12-30",
+  "assignment_pages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "fresh_install": {
+    "status": "passed",
+    "isolated_environment": true,
+    "reused_site_packages": false,
+    "pip_check": "No broken requirements found",
+    "python": "3.12.16",
+    "installed_versions": [
+      "aiosqlite==0.22.1",
+      "alembic==1.20.1",
+      "altair==6.4.0",
+      "amplitude-analytics==1.3.0",
+      "annotated-doc==0.0.7",
+      "annotated-types==0.9.0",
+      "anyio==4.17.0",
+      "apprise==2.4.0",
+      "asgi-lifespan==2.1.0",
+      "asyncpg==0.32.0",
+      "attrs==26.1.0",
+      "beartype==0.23.1",
+      "burner-redis==0.1.7",
+      "cachetools==8.0.5",
+      "certifi==2026.11.20",
+      "cffi==2.1.1",
+      "charset-normalizer==3.5.3",
+      "click==8.5.1",
+      "cloudpickle==3.1.3",
+      "colorama==0.4.6",
+      "coolname==5.0.0",
+      "cronsim==2.9",
+      "cryptography==51.0.1",
+      "cyclopts==5.10.0",
+      "dateparser==1.5.1",
+      "docker==7.2.0",
+      "docstring_parser==0.18.0",
+      "duckdb==2.0.1",
+      "et_xmlfile==2.0.0",
+      "exceptiongroup==1.3.2",
+      "fastapi==0.165.2",
+      "fsspec==2026.9.0",
+      "graphviz==0.21",
+      "greenlet==3.5.6",
+      "griffe==2.5.0",
+      "griffecli==2.5.0",
+      "griffelib==2.5.0",
+      "h11==0.16.0",
+      "h2==4.4.1",
+      "hpack==4.2.0",
+      "httpcore==1.0.9",
+      "httpx==0.29.0",
+      "humanize==4.17.0",
+      "hyperframe==6.2.1",
+      "idna==3.22",
+      "iniconfig==2.3.1",
+      "itsdangerous==2.2.0",
+      "Jinja2==3.1.6",
+      "jinja2_humanize_extension==0.4.1",
+      "jsonpatch==1.49",
+      "jsonpointer==3.13",
+      "jsonschema==4.26.0",
+      "jsonschema-specifications==2025.9.1",
+      "Mako==1.4.3",
+      "Markdown==3.11.5",
+      "markdown-it-py==4.4.0",
+      "MarkupSafe==3.0.4",
+      "mdurl==0.1.2",
+      "narwhals==2.31.0",
+      "numpy==2.5.5",
+      "oauthlib==4.0.1",
+      "openpyxl==3.1.5",
+      "opentelemetry-api==1.46.2",
+      "packaging==26.4",
+      "pandas==3.1.2",
+      "pathspec==1.1.1",
+      "pendulum==3.3.0",
+      "pillow==13.0.0",
+      "plotly==7.2.0",
+      "pluggy==1.7.0",
+      "prefect==3.9.8",
+      "prometheus_client==0.27.0",
+      "protobuf==7.37.1",
+      "py-key-value-aio==0.5.0",
+      "pyarrow==26.0.1",
+      "pycparser==3.12",
+      "pydantic==2.14.4",
+      "pydantic-extra-types==2.11.1",
+      "pydantic-settings==2.16.4",
+      "pydantic_core==2.50.5",
+      "pydeck==0.9.4",
+      "pydocket==0.36.4",
+      "Pygments==2.21.1",
+      "pytest==9.2.0",
+      "python-dateutil==2.9.0.post0",
+      "python-dotenv==1.2.5",
+      "python-json-logger==4.2.0",
+      "python-multipart==0.0.37",
+      "python-slugify==9.2.1",
+      "pytz==2026.6",
+      "pywin32==312",
+      "PyYAML==6.0.5",
+      "readchar==4.2.2",
+      "redis==8.2.1",
+      "referencing==0.37.0",
+      "regex==2026.12.32",
+      "requests==2.34.2",
+      "requests-oauthlib==2.0.0",
+      "rfc3339-validator==0.1.4",
+      "rich==15.0.0",
+      "rich-rst==2.2.0",
+      "rpds-py==2026.12.2",
+      "ruamel.yaml==0.19.1",
+      "semver==3.2.2",
+      "shellingham==1.5.4",
+      "six==1.17.0",
+      "sniffio==1.3.1",
+      "SQLAlchemy==2.1.10",
+      "starlette==1.11.2",
+      "streamlit==1.68.0",
+      "text-unidecode==1.3",
+      "toml==0.10.2",
+      "typer==0.34.0",
+      "typing-inspection==0.4.5",
+      "typing_extensions==4.16.0",
+      "tzdata==2026.6",
+      "tzlocal==5.4.5",
+      "uncalled-for==0.8.0",
+      "urllib3==2.8.1",
+      "uvicorn==0.58.0",
+      "watchdog==7.1.1",
+      "watchfiles==1.3.0",
+      "websockets==17.4",
+      "whenever==0.11.1"
+    ]
+  },
+  "tests": {
+    "passed": 105,
+    "failed": 0,
+    "duration_seconds": 37.74,
+    "command": "python -m pytest -q -p no:cacheprovider --basetemp=<scratch> --tb=short"
+  },
+  "sources_and_pipeline": {
+    "status": "passed",
+    "source_semantic_reproducibility": true,
+    "source_constraints": true,
+    "clean_lines": 50000,
+    "distinct_orders": 20000,
+    "products": 100,
+    "customers": 1000,
+    "stores": 8,
+    "first_run": {
+      "run_id": "20261230_225558_71c662d9b995",
+      "snapshot_file": "atlas_retail_20261230_225558_71c662d9b995.duckdb",
+      "snapshot_path": "<verification-workspace>\\warehouse\\atlas_retail_20261230_225558_71c662d9b995.duckdb",
+      "published_at": "2026-12-30T22:55:59.655313+00:00",
+      "table_counts": {
+        "dim_date": 699,
+        "dim_product": 100,
+        "dim_customer": 1000,
+        "dim_store": 8,
+        "fact_sales": 47145
+      },
+      "total_net_revenue": 339641932.91,
+      "total_cost": 273115811.01,
+      "total_gross_profit": 66526121.9,
+      "quality_report_path": "<verification-workspace>\\data\\processed\\20261230_225558_71c662d9b995\\quality_report.json"
+    },
+    "second_run": {
+      "run_id": "20261230_225559_ae69de7fc0ae",
+      "snapshot_file": "atlas_retail_20261230_225559_ae69de7fc0ae.duckdb",
+      "snapshot_path": "<verification-workspace>\\warehouse\\atlas_retail_20261230_225559_ae69de7fc0ae.duckdb",
+      "published_at": "2026-12-30T22:56:00.565035+00:00",
+      "table_counts": {
+        "dim_date": 699,
+        "dim_product": 100,
+        "dim_customer": 1000,
+        "dim_store": 8,
+        "fact_sales": 47145
+      },
+      "total_net_revenue": 339641932.91,
+      "total_cost": 273115811.01,
+      "total_gross_profit": 66526121.9,
+      "quality_report_path": "<verification-workspace>\\data\\processed\\20261230_225559_ae69de7fc0ae\\quality_report.json"
+    },
+    "idempotency": true,
+    "kpis": {
+      "net_revenue": 339641932.90999997,
+      "cogs": 273115811.01,
+      "gross_profit": 66526121.899999976,
+      "gross_margin": 19.58713440652465,
+      "order_count": 18995,
+      "average_order_value": 17880.596625954196,
+      "units_sold": 140945,
+      "active_customers": 1000,
+      "repeat_purchase_rate": 100.0,
+      "currency": "MAD"
+    },
+    "loss_products": [
+      {
+        "product_id": "P001",
+        "net_revenue": 6239144.85,
+        "gross_profit": -608833.5599999999,
+        "quantity": 2289
+      },
+      {
+        "product_id": "P002",
+        "net_revenue": 2105436.67,
+        "gross_profit": -200145.0,
+        "quantity": 509
+      },
+      {
+        "product_id": "P003",
+        "net_revenue": 490296.94,
+        "gross_profit": -48715.87,
+        "quantity": 1787
+      },
+      {
+        "product_id": "P004",
+        "net_revenue": 262698.43,
+        "gross_profit": -25922.21,
+        "quantity": 1254
+      }
+    ],
+    "business_insights": {
+      "status": "ok",
+      "insights": [
+        {
+          "insight_id": "top_revenue_category",
+          "category": "revenue",
+          "title": "Highest-Revenue Product Category",
+          "summary": "Electronics generated 274,852,678.25 MAD (80.9% of total net revenue).",
+          "metric_name": "net_revenue",
+          "metric_value": 274852678.25,
+          "unit": "MAD",
+          "severity": "positive",
+          "evidence": {
+            "category": "Electronics",
+            "net_revenue": 274852678.25,
+            "revenue_share_pct": 80.92
+          }
+        },
+        {
+          "insight_id": "lowest_margin_category",
+          "category": "profitability",
+          "title": "Lowest Gross-Margin Category",
+          "summary": "Furniture posted the lowest gross margin at 18.70% (7,974,598.73 MAD profit on 42,637,221.49 MAD revenue).",
+          "metric_name": "gross_margin_pct",
+          "metric_value": 18.7,
+          "unit": "%",
+          "severity": "info",
+          "evidence": {
+            "category": "Furniture",
+            "net_revenue": 42637221.49,
+            "gross_profit": 7974598.73,
+            "gross_margin_pct": 18.7
+          }
+        },
+        {
+          "insight_id": "best_performing_store",
+          "category": "stores",
+          "title": "Best-Performing Store by Revenue",
+          "summary": "Atlas Casablanca 1 (S003) led with 43,246,568.96 MAD in net revenue and 8,340,518.12 MAD in gross profit (12.7% share).",
+          "metric_name": "net_revenue",
+          "metric_value": 43246568.96,
+          "unit": "MAD",
+          "severity": "positive",
+          "evidence": {
+            "store_id": "S003",
+            "store_name": "Atlas Casablanca 1",
+            "net_revenue": 43246568.96,
+            "gross_profit": 8340518.12,
+            "gross_margin_pct": 19.29
+          }
+        },
+        {
+          "insight_id": "weakest_profit_store",
+          "category": "stores",
+          "title": "Weakest Gross-Profit Store",
+          "summary": "Atlas Agadir 1 (S001) recorded the lowest gross profit at 8,075,264.24 MAD (407,599.85 MAD behind Atlas Marrakech 2).",
+          "metric_name": "gross_profit",
+          "metric_value": 8075264.24,
+          "unit": "MAD",
+          "severity": "info",
+          "evidence": {
+            "store_id": "S001",
+            "store_name": "Atlas Agadir 1",
+            "net_revenue": 41286627.71,
+            "gross_profit": 8075264.24,
+            "gap_to_leader_mad": 407599.85
+          }
+        },
+        {
+          "insight_id": "highest_revenue_month",
+          "category": "trends",
+          "title": "Highest-Revenue Month",
+          "summary": "2026-07 was the peak revenue month with 26,445,314.68 MAD (+124.1% MoM).",
+          "metric_name": "net_revenue",
+          "metric_value": 26445314.68,
+          "unit": "MAD",
+          "severity": "positive",
+          "evidence": {
+            "year_month": "2026-07",
+            "net_revenue": 26445314.68,
+            "monthly_growth_pct": 124.12
+          }
+        },
+        {
+          "insight_id": "high_revenue_low_margin_products",
+          "category": "profitability",
+          "title": "High-Revenue Low-Margin Products",
+          "summary": "2 above-median-revenue product(s) fall below the 10.0% margin threshold (8,344,581.52 MAD total revenue). Largest exposure: Monitor 1 (6,239,144.85 MAD at -9.76% margin).",
+          "metric_name": "exposed_revenue_mad",
+          "metric_value": 8344581.52,
+          "unit": "MAD",
+          "severity": "warning",
+          "evidence": {
+            "count": 2,
+            "threshold_pct": 10.0,
+            "median_product_revenue": 754254.82,
+            "top_exposed_product": "Monitor 1",
+            "top_exposed_margin_pct": -9.76,
+            "exposed_revenue_mad": 8344581.52
+          }
+        },
+        {
+          "insight_id": "repeat_purchase_rate",
+          "category": "customers",
+          "title": "Customer Repeat Purchase Rate",
+          "summary": "100.00% of active customers (1000 of 1000) placed at least two distinct completed orders.",
+          "metric_name": "repeat_purchase_rate",
+          "metric_value": 100.0,
+          "unit": "%",
+          "severity": "positive",
+          "evidence": {
+            "repeat_customers": 1000,
+            "active_customers": 1000,
+            "repeat_purchase_rate": 100.0
+          }
+        }
+      ],
+      "recommendations": [
+        {
+          "recommendation_id": "review_low_margin_pricing",
+          "title": "Reprice or Cap Discounts on High-Revenue Low-Margin SKUs",
+          "action": "Audit unit cost, selling price, and discount limits for Monitor 1 and the other 1 flagged high-revenue product(s) below 10.0% margin.",
+          "rationale": "8,344,581.52 MAD in revenue is currently sold below 10.0% gross margin, limiting profit conversion.",
+          "priority": "high",
+          "related_insights": [
+            "high_revenue_low_margin_products"
+          ],
+          "supporting_metrics": {
+            "exposed_revenue_mad": 8344581.52,
+            "threshold_pct": 10.0
+          }
+        },
+        {
+          "recommendation_id": "close_store_profit_gap",
+          "title": "Investigate Store Profit Gap and Replicate Top-Branch Practices",
+          "action": "Benchmark product assortment, discounting, and footfall conversion at Atlas Agadir 1 against Atlas Casablanca 1.",
+          "rationale": "Atlas Agadir 1 trailed in gross profit by 407,599.85 MAD.",
+          "priority": "medium",
+          "related_insights": [
+            "weakest_profit_store",
+            "best_performing_store"
+          ],
+          "supporting_metrics": {
+            "weak_store": "Atlas Agadir 1",
+            "best_store": "Atlas Casablanca 1",
+            "gap_to_leader_mad": 407599.85
+          }
+        },
+        {
+          "recommendation_id": "strengthen_customer_retention",
+          "title": "Scale Loyalty Rewards for Repeat Buyers",
+          "action": "Introduce tiered loyalty perks to sustain repeat order frequency.",
+          "rationale": "Current repeat purchase rate is 100.00% (1000 of 1000 active customers).",
+          "priority": "medium",
+          "related_insights": [
+            "repeat_purchase_rate"
+          ],
+          "supporting_metrics": {
+            "repeat_customers": 1000,
+            "active_customers": 1000,
+            "repeat_purchase_rate": 100.0
+          }
+        }
+      ],
+      "row_count": 47145,
+      "notes": []
+    },
+    "all_five_tables_exactly_equal": true
+  },
+  "quality": {
+    "run_id": "20261230_225559_ae69de7fc0ae",
+    "raw_run_id": "20261230_225559_791747",
+    "raw": 50150,
+    "accepted": 47145,
+    "cancelled": 2505,
+    "duplicates_removed": 100,
+    "rejected": 400,
+    "rejection_reasons": {
+      "line_id_en_conflit": 100,
+      "date_invalide": 50,
+      "quantite_invalide": 50,
+      "remise_invalide": 50,
+      "magasin_inconnu": 50,
+      "client_inconnu": 50,
+      "produit_inconnu": 50
+    },
+    "checks": {
+      "colonnes_fait_completes": true,
+      "cles_non_nulles": true,
+      "types_explicites": true,
+      "cles_dimensions_uniques": true,
+      "validite_metier": true,
+      "cout_unitaire_conserve": true,
+      "faits_non_vides": true,
+      "line_id_uniques": true,
+      "cles_etrangeres": true,
+      "reconciliation_lignes": true,
+      "coherence_financiere": true,
+      "totaux_reconcilies": true,
+      "taux_de_rejet_acceptable": true
+    },
+    "published": true,
+    "timestamp": "2026-12-30T22:56:00.194812+00:00",
+    "rejected_path": "<verification-workspace>\\data\\rejected\\20261230_225559_ae69de7fc0ae\\rejected_sales.parquet"
+  },
+  "dashboard": {
+    "status": "passed",
+    "pages": 5,
+    "agadir_electronics_rows": 4605,
+    "kpis": {
+      "net_revenue": 66923562.2,
+      "cogs": 53736283.0,
+      "gross_profit": 13187279.200000003,
+      "gross_margin": 19.704986953010703,
+      "order_count": 3326,
+      "average_order_value": 20121.3355983163,
+      "units_sold": 13714,
+      "active_customers": 967,
+      "repeat_purchase_rate": 87.59048603929679,
+      "currency": "MAD"
+    },
+    "date_changed_rows": 482,
+    "date_changed_kpis": {
+      "net_revenue": 6893224.35,
+      "cogs": 5532438.77,
+      "gross_profit": 1360785.58,
+      "gross_margin": 19.7409152945965,
+      "order_count": 357,
+      "average_order_value": 19308.751680672267,
+      "units_sold": 1434,
+      "active_customers": 303,
+      "repeat_purchase_rate": 16.5016501650165,
+      "currency": "MAD"
+    },
+    "empty_pages": 5,
+    "reset_rows": 47145,
+    "excel_payload_reconciles": true
+  },
+  "browser_download": {
+    "status": "unverified",
+    "reason": "Download event/path tool failed with expired continuation; alternate Chrome connector unavailable. CSV content reconciliation passed."
+  },
+  "prefect_deployment": {
+    "deployment_id": "66d9ed8c-d639-42e0-a6a5-fe7ee616470f",
+    "paused": false,
+    "schedules": [
+      {
+        "id": "63929b8d-dbab-420e-9059-0954c2e02c1e",
+        "created": "2026-12-30T13:35:25.473212Z",
+        "updated": "2026-12-30T13:35:25.473212Z",
+        "deployment_id": "66d9ed8c-d639-42e0-a6a5-fe7ee616470f",
+        "schedule": {
+          "cron": "0 6 * * *",
+          "timezone": "Africa/Casablanca",
+          "day_or": true
+        },
+        "active": true,
+        "max_scheduled_runs": null,
+        "parameters": {},
+        "slug": null
+      }
+    ],
+    "global_concurrency_limit": {
+      "id": "492b20c8-37be-487c-8aeb-53aaa24f1677",
+      "created": "2026-12-30T13:35:25.483628Z",
+      "updated": "2026-12-30T18:47:08.211000Z",
+      "active": true,
+      "name": "deployment:66d9ed8c-d639-42e0-a6a5-fe7ee616470f",
+      "limit": 1,
+      "active_slots": 0,
+      "slot_decay_per_second": 0.0
+    },
+    "demonstrated_run": "17ab008e-4d01-493f-8692-1ba983ad83cb",
+    "state": "StateType.COMPLETED"
+  },
+  "submission_policy": {
+    "source_only": true,
+    "includes_generator": true,
+    "generated_data": "Regenerate default seed 41 clearance scenario using SETUP.md; original local legacy warehouse is not packaged.",
+    "excluded": [
+      "academic report",
+      "presentation",
+      "virtual environments",
+      "local databases",
+      "temporary files",
+      "credentials"
+    ]
+  }
+}

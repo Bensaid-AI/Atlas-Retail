@@ -13,71 +13,71 @@
     {
       "dataset_rows": 50000,
       "method": "Baseline (row-wise Python loop)",
-      "runtime_seconds": 3.8663,
+      "runtime_seconds": 1.6447,
       "runtime_runs_seconds": [
-        3.8663,
-        3.8335,
-        3.9508
+        1.7231,
+        1.6412,
+        1.6447
       ],
       "peak_memory_mib": 0.07,
       "result": [
-        345760965.44,
+        342263427.47,
         275262266.68,
-        70498698.76
+        67001160.79
       ]
     },
     {
       "dataset_rows": 50000,
       "method": "Vectorized (Pandas/NumPy)",
-      "runtime_seconds": 0.3374,
+      "runtime_seconds": 0.138,
       "runtime_runs_seconds": [
-        0.3374,
-        0.3122,
-        0.3881
+        0.1395,
+        0.138,
+        0.1327
       ],
       "peak_memory_mib": 5.24,
       "result": [
-        345760965.44,
+        342263427.47,
         275262266.68,
-        70498698.76
+        67001160.79
       ]
     },
     {
       "dataset_rows": 250000,
       "method": "Baseline (row-wise Python loop)",
-      "runtime_seconds": 19.1287,
+      "runtime_seconds": 8.1777,
       "runtime_runs_seconds": [
-        19.1287,
-        18.1625,
-        19.6877
+        8.2612,
+        7.753,
+        8.1777
       ],
       "peak_memory_mib": 0.06,
       "result": [
-        1728804827.2,
+        1711317137.35,
         1376311333.4,
-        352493493.8
+        335005803.95
       ]
     },
     {
       "dataset_rows": 250000,
       "method": "Vectorized (Pandas/NumPy)",
-      "runtime_seconds": 1.5291,
+      "runtime_seconds": 0.7074,
       "runtime_runs_seconds": [
-        1.5291,
-        1.5561,
-        1.5064
+        0.7074,
+        0.7019,
+        0.7293
       ],
       "peak_memory_mib": 26.08,
       "result": [
-        1728804827.2,
+        1711317137.35,
         1376311333.4,
-        352493493.8
+        335005803.95
       ]
     }
   ],
   "speedup": {
-    "50k": 11.5,
-    "250k": 12.5
+    "50k": 11.9,
+    "250k": 11.6
   },
   "results_match": true,
   "result_note": "Exact totals: integer centimes, discounts in basis points, half-up line rounding; same arithmetic as retail_bi.transform. Memory is traced allocations, not process RSS."

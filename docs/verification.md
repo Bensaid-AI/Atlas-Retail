@@ -3,6 +3,10 @@
 Scope: application code, source generation, ETL, warehouse, analytics, dashboard,
 automation and reproducibility. No academic report or presentation edits.
 
+Follow-up: [acceptance.md](acceptance.md) records the later independent dependency
+installation, fresh-environment test run and default-generator verification.
+The benchmark JSON now contains that later run; timings below are historical.
+
 ## Verified results
 
 | Check | Result |

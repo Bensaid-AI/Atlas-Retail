@@ -157,3 +157,19 @@ Stopping the served runner with Ctrl+C pauses the schedule. Restart it with the
 same command. Rebooting does not automatically restart these local processes.
 
 Prefect scheduling reference: https://www.prefect.io/docs/v3/api-ref/cli/flow
+
+## 9. Technical submission (report and presentation excluded)
+
+```cmd
+python scripts/build_submission.py
+```
+
+This writes `dist/Atlas-Retail-source.zip`, verifies file hashes and ZIP integrity,
+and excludes virtual environments, local datasets/databases, temporary files,
+the academic report and presentation. It refuses to overwrite an existing archive;
+use `--output dist/Atlas-Retail-source-v2.zip` for another build.
+
+Extract the archive into a new directory and follow this runbook from step 1.
+The generator recreates the default clearance-product scenario; no existing
+warehouse is needed. See `docs/acceptance.md` for verified default-scenario totals
+and `docs/contributions.md` for commit and test attribution.

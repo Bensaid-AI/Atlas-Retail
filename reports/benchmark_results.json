@@ -1,0 +1,84 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "repeats": 3,
+    "metric": "median wall-clock runtime; peak memory via tracemalloc"
+  },
+  "workload": "Completed-line net_revenue, cost and gross_profit computation with product cost lookup (excludes I/O).",
+  "cases": [
+    {
+      "dataset_rows": 50000,
+      "method": "Baseline (row-wise Python loop)",
+      "runtime_seconds": 3.8663,
+      "runtime_runs_seconds": [
+        3.8663,
+        3.8335,
+        3.9508
+      ],
+      "peak_memory_mib": 0.07,
+      "result": [
+        345760965.44,
+        275262266.68,
+        70498698.76
+      ]
+    },
+    {
+      "dataset_rows": 50000,
+      "method": "Vectorized (Pandas/NumPy)",
+      "runtime_seconds": 0.3374,
+      "runtime_runs_seconds": [
+        0.3374,
+        0.3122,
+        0.3881
+      ],
+      "peak_memory_mib": 5.24,
+      "result": [
+        345760965.44,
+        275262266.68,
+        70498698.76
+      ]
+    },
+    {
+      "dataset_rows": 250000,
+      "method": "Baseline (row-wise Python loop)",
+      "runtime_seconds": 19.1287,
+      "runtime_runs_seconds": [
+        19.1287,
+        18.1625,
+        19.6877
+      ],
+      "peak_memory_mib": 0.06,
+      "result": [
+        1728804827.2,
+        1376311333.4,
+        352493493.8
+      ]
+    },
+    {
+      "dataset_rows": 250000,
+      "method": "Vectorized (Pandas/NumPy)",
+      "runtime_seconds": 1.5291,
+      "runtime_runs_seconds": [
+        1.5291,
+        1.5561,
+        1.5064
+      ],
+      "peak_memory_mib": 26.08,
+      "result": [
+        1728804827.2,
+        1376311333.4,
+        352493493.8
+      ]
+    }
+  ],
+  "speedup": {
+    "50k": 11.5,
+    "250k": 12.5
+  },
+  "results_match": true,
+  "result_note": "Exact totals: integer centimes, discounts in basis points, half-up line rounding; same arithmetic as retail_bi.transform. Memory is traced allocations, not process RSS."
+}

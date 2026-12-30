@@ -6,8 +6,8 @@
 - `dim_date` includes every calendar day in the dataset period (`YYYYMMDD` integer PK) so time-series rollups and growth comparisons never skip quiet days.
 
 ## 2. Full Refresh
-- Mandatory implementation uses a **full refresh**: every run reads the cleaned Parquet files from `data/processed/` and builds all five DuckDB tables from scratch.
-- Eliminates state drift and partial-update bugs while loading tens of thousands of rows in under a second.
+- Mandatory implementation uses a **full refresh**: every run reads its cleaned Parquet files from `data/processed/<run_id>/` and builds all five DuckDB tables from scratch.
+- Each run keeps its own processed and rejected outputs. The manifest links the quality report for the published snapshot; a failed later attempt cannot replace that evidence.
 
 ## 3. Idempotency
 - Rerunning `load_and_publish()` on identical cleaned Parquet inputs always yields:
@@ -25,3 +25,10 @@
 - Writers always close their DuckDB connection inside a context manager before renaming files.
 - Versioned snapshots prevent overwriting a `.duckdb` file that readers (e.g., Streamlit) currently have open.
 - Readers resolve the active snapshot via `warehouse/current.json` and open it with `read_only=True`.
+- Full ETL runs hold `warehouse/.etl.lock`; standalone publication holds `.publish.lock`.
+  Locks use operating-system locking (`msvcrt` on Windows, `flock` on POSIX), fail
+  immediately for competing processes and release automatically on exit/crash.
+  Persistent lock files must not be deleted while a writer is active.
+- Every date from 2025-01-01 to 2026-11-30 is included, even if boundary days have no sales.
+- Prefect task results are not cached or persisted; each refresh must reread sources
+  and rerun validation. Only transient extraction failures qualify for retries.

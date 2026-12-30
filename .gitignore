@@ -82,6 +82,7 @@ coverage.xml
 .nox/
 
 # Temporary files
+tmp/
 *.tmp
 *.temp
 *.bak

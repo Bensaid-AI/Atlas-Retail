@@ -8,7 +8,8 @@ Generate reproducible synthetic retail data and extract it from four heterogeneo
 
 | Parameter | Value |
 |---|---|
-| Random seed | 42 |
+| Random seed | 41 |
+| Clearance scenario | P001, P002, P003, P004 priced at 98% of cost before discounts |
 | Clean sales lines | 50,000 |
 | Dirty sales lines | 50,150 |
 | Orders | 20,000 |

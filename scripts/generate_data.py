@@ -189,6 +189,10 @@ def generate_sales():
                 product["unit_cost_mad"] * random.uniform(1.1, 1.6),
                 2
             )
+            # Deterministic clearance scenario: below-cost products in all four categories.
+            # Keep the random draw above so other generated values stay reproducible.
+            if product["product_id"] in config.clearance_product_ids:
+                unit_price = round(product["unit_cost_mad"] * 0.98, 2)
 
             sales.append({
                 "line_id": f"L{len(sales) + 1:06d}",
@@ -278,8 +282,26 @@ def generate_dirty_data():
 
 
 if __name__ == "__main__":
+    import argparse
+    from dataclasses import replace
+    from pathlib import Path
+    parser = argparse.ArgumentParser(description="Generate reproducible synthetic retail sources")
+    parser.add_argument("--output", type=Path, default=config.source_dir,
+                        help="Source root containing clean/ and dirty/")
+    parser.add_argument("--legacy-pricing", action="store_true",
+                        help="Reproduce the original dataset without designated clearance products")
+    args = parser.parse_args()
+    config = replace(config, source_dir=args.output.resolve(),
+                     clean_dir=args.output.resolve() / "clean",
+                     dirty_dir=args.output.resolve() / "dirty",
+                     clearance_product_ids=() if args.legacy_pricing else config.clearance_product_ids)
     generate_stores()
     generate_products()
     generate_customers()
     generate_sales()
     generate_dirty_data()
+    (config.source_dir / "generation_config.json").write_text(json.dumps({
+        "seed": config.seed, "clearance_product_ids": config.clearance_product_ids,
+        "clearance_price_cost_ratio": 0.98, "start_date": config.start_date,
+        "end_date": config.end_date,
+    }, indent=2), encoding="utf-8")

@@ -8,6 +8,7 @@ ROOT_DIR = Path(__file__).resolve().parents[2]
 @dataclass
 class Config:
     seed: int = 41
+    clearance_product_ids: tuple[str, ...] = ("P001", "P002", "P003", "P004")
 
     num_products: int = 100
     num_customers: int = 1000

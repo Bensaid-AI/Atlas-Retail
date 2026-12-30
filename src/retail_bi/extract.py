@@ -11,7 +11,7 @@ import json
 from datetime import datetime, timezone
 from retail_bi.utils import timer
 
-from retail_bi.config import config
+from retail_bi.config import Config, config
 
 from retail_bi.exceptions import ExtractionError
 
@@ -150,22 +150,23 @@ def check_columns(
         )
 
 @timer
-def extract_all() -> Path:
+def extract_all(settings: Config | None = None) -> Path:
+    settings = settings or config
     timestamp = datetime.now(timezone.utc)
 
     run_id = timestamp.strftime("%Y%m%d_%H%M%S_%f")
 
-    raw_folder = config.raw_dir / f"{run_id}_pending"
+    raw_folder = settings.raw_dir / f"{run_id}_pending"
 
     raw_folder.mkdir(parents=True, exist_ok=False)
 
     extractors = {
-        "sales": CSVExtractor(config.dirty_dir / "sales.csv"),
-        "products": ExcelExtractor(config.clean_dir / "products.xlsx"),
+        "sales": CSVExtractor(settings.dirty_dir / "sales.csv"),
+        "products": ExcelExtractor(settings.clean_dir / "products.xlsx"),
         "customers": SQLiteExtractor(
-            config.clean_dir / "customers.sqlite"
+            settings.clean_dir / "customers.sqlite"
         ),
-        "stores": HTTPExtractor(config.api_url)
+        "stores": HTTPExtractor(settings.api_url)
     }
 
     metadata = []
@@ -196,7 +197,7 @@ def extract_all() -> Path:
     ) as file:
         json.dump(metadata, file, indent=4)
 
-    final_folder = config.raw_dir / run_id
+    final_folder = settings.raw_dir / run_id
 
     raw_folder.rename(final_folder)
 

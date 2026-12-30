@@ -53,12 +53,21 @@ def test_sqlite():
 
 
 def test_http():
-    extractor = HTTPExtractor(config.api_url)
-
-    df = extractor.extract()
-
-    assert len(df) == 8
-    assert df["store_id"].is_unique
+    from functools import partial
+    from http.server import HTTPServer, SimpleHTTPRequestHandler
+    from threading import Thread
+    server = HTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler,
+                                               directory=str(config.clean_dir)))
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        df = HTTPExtractor(f"http://127.0.0.1:{server.server_port}/stores.json").extract()
+        assert len(df) == 8
+        assert df["store_id"].is_unique
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
 
 
 def test_missing_file():

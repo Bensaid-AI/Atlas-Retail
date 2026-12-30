@@ -70,7 +70,7 @@ def test_pipeline_twice_is_idempotent(tmp_path: Path) -> None:
     m2 = load_and_publish(processed_dir, warehouse_dir, run_id="run_002")
 
     assert m1.table_counts == m2.table_counts
-    assert m1.table_counts["dim_date"] == 3  # Jan 1, Jan 2, Jan 3
+    assert m1.table_counts["dim_date"] == 699  # Full project period, including no-sale days
     assert m1.total_net_revenue == m2.total_net_revenue == 7400.0
     assert m1.total_cost == m2.total_cost == 5200.0
     assert m1.total_gross_profit == m2.total_gross_profit == 2200.0

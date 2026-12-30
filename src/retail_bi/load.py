@@ -22,6 +22,8 @@ from typing import Any, Dict
 
 import duckdb
 import pandas as pd
+from retail_bi.locking import exclusive_lock
+from retail_bi.config import config
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,7 @@ class SnapshotManifest:
     total_net_revenue: float
     total_cost: float
     total_gross_profit: float
+    quality_report_path: str | None = None
 
 
 REQUIRED_COLUMNS: Dict[str, list[str]] = {
@@ -66,7 +69,7 @@ REQUIRED_COLUMNS: Dict[str, list[str]] = {
 
 
 def build_dim_date(sales_df: pd.DataFrame) -> pd.DataFrame:
-    """Create a continuous daily dim_date for every day in the dataset period."""
+    """Create every configured calendar day, including days without sales."""
     date_col = next(
         (c for c in ("order_date", "sale_date", "date") if c in sales_df.columns),
         None,
@@ -82,10 +85,14 @@ def build_dim_date(sales_df: pd.DataFrame) -> pd.DataFrame:
         )
 
     all_days = pd.date_range(
-        start=dates.min().normalize(),
-        end=dates.max().normalize(),
+        start=config.start_date,
+        end=config.end_date,
         freq="D",
     )
+
+    if dates.isna().any() or not dates.between(pd.Timestamp(config.start_date),
+                                             pd.Timestamp(config.end_date)).all():
+        raise WarehouseError("Fact dates are outside the configured dataset period")
 
     return pd.DataFrame(
         {
@@ -243,6 +250,16 @@ def load_and_publish(
     warehouse_dir: Path | str = Path("warehouse"),
     run_id: str | None = None,
 ) -> SnapshotManifest:
+    """Serialize all warehouse publishers, including direct Python API callers."""
+    with exclusive_lock(Path(warehouse_dir) / ".publish.lock"):
+        return _load_and_publish(processed_dir, warehouse_dir, run_id)
+
+
+def _load_and_publish(
+    processed_dir: Path | str,
+    warehouse_dir: Path | str,
+    run_id: str | None,
+) -> SnapshotManifest:
     """
     Full-refresh ETL load into a staging DuckDB snapshot, validate integrity,
     promote to an immutable versioned snapshot file, and atomically update
@@ -257,6 +274,9 @@ def load_and_publish(
     snapshot_file = f"atlas_retail_{run_id}.duckdb"
     snapshot_path = warehouse_dir / snapshot_file
     manifest_path = warehouse_dir / "current.json"
+
+    if staging_path.exists() or snapshot_path.exists():
+        raise WarehouseError(f"Run ID already exists: {run_id}")
 
     try:
         fact_raw = pd.read_parquet(processed_dir / "fact_sales.parquet")
@@ -291,6 +311,8 @@ def load_and_publish(
             total_net_revenue=total_rev,
             total_cost=total_cost,
             total_gross_profit=total_profit,
+            quality_report_path=(str((processed_dir / "quality_report.json").resolve())
+                                 if (processed_dir / "quality_report.json").exists() else None),
         )
         _atomic_write_json(manifest_path, asdict(manifest))
         logger.info("Published warehouse snapshot %s (%s)", snapshot_file, run_id)

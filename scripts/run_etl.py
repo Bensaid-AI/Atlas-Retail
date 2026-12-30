@@ -1,28 +1,23 @@
-"""Lance le pipeline ETL : extraction, puis nettoyage et validation."""
+"""Run or serve the local Prefect refresh. Use --root for isolated verification."""
+import argparse
+import json
+from retail_bi.config import ROOT_DIR, config
+from retail_bi.orchestration import retail_flow, serve_daily
 
-import runpy
-from pathlib import Path
-
-from retail_bi.extract import extract_all
-from retail_bi.load import load_and_publish
 
 def main() -> None:
-    # 1. Extraction : crée un nouveau dossier dans data/raw/
-    extract_all()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', default=str(ROOT_DIR), help='Output workspace root')
+    parser.add_argument('--source', help='Source directory containing clean/ and dirty/')
+    parser.add_argument('--api-url', default=config.api_url)
+    parser.add_argument('--serve', action='store_true', help='Serve daily at 06:00 Africa/Casablanca')
+    args = parser.parse_args()
+    kwargs = dict(root=args.root, source=args.source, api_url=args.api_url)
+    if args.serve:
+        serve_daily(**kwargs)
+    else:
+        print(json.dumps(retail_flow(**kwargs), indent=2))
 
-    # 2. Nettoyage, contrôle qualité et publication dans data/processed/
-    #    (arrêt avec une erreur si le contrôle qualité échoue)
-    script = Path(__file__).with_name("run_transform.py")
-    runpy.run_path(str(script), run_name="__main__")
 
-    # 3. Chargement dans DuckDB : à ajouter par le responsable de load.py
-    manifest = load_and_publish()
-    print(f"Published snapshot : {manifest.snapshot_path}")
-    print(f"Run ID             : {manifest.run_id}")
-    print(f"Table counts       : {manifest.table_counts}")
-    print(f"Total net_revenue  : {manifest.total_net_revenue:,.2f} MAD")
-    print(f"Total cost         : {manifest.total_cost:,.2f} MAD")
-    print(f"Total gross_profit : {manifest.total_gross_profit:,.2f} MAD")
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

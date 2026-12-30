@@ -201,12 +201,13 @@ def test_duckdb_warehouse_integration_and_chunk_generator(tmp_path: Path) -> Non
     assert set(loaded["store_city"]) == {"Agadir"}
     assert set(loaded["customer_segment"]) == {"VIP"}
 
-    # Continuous dim_date covers Jan, Feb, Mar -> Feb is verified_zero!
+    # Full configured calendar; February 2026 is a verified no-sales month.
     months = load_calendar_months(warehouse_dir=warehouse_dir)
-    assert list(months.astype(str)) == ["2026-01", "2026-02", "2026-03"]
+    assert list(months.astype(str)) == list(pd.period_range("2025-01", "2026-11", freq="M").astype(str))
 
     engine = AnalyticsEngine.from_warehouse(warehouse_dir=warehouse_dir)
-    trend = engine.monthly_trends()
+    from retail_bi.analytics.models import FilterCriteria
+    trend = engine.monthly_trends(FilterCriteria(start_date="2026-01-01", end_date="2026-03-31"))
     assert list(trend["data_status"]) == ["observed", "verified_zero", "observed"]
     assert trend.loc[1, "net_revenue"] == 0.0
 

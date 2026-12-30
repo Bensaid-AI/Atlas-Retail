@@ -179,6 +179,10 @@ def load_rejected_records(
 ) -> tuple[pd.DataFrame | None, str | None]:
     """Load quarantined rejected records from Parquet with file-signature caching."""
     parquet_path = Path(path)
+    if parquet_path == DEFAULT_REJECTED_PARQUET:
+        latest, _ = load_json_report(DEFAULT_LATEST_QUALITY_REPORT)
+        if latest and latest.get("rejected_path"):
+            parquet_path = Path(latest["rejected_path"])
     if not parquet_path.exists():
         return None, f"Rejected records file not found at '{parquet_path}'."
     if not parquet_path.is_file():
@@ -904,6 +908,34 @@ def render_rejection_reasons_breakdown(
     return reasons_df
 
 
+
+
+def dataframe_to_excel_csv_bytes(frame: pd.DataFrame) -> bytes:
+    """Encode the exact Excel CSV served by the transaction download button."""
+    excel_df = frame.copy()
+    for col in ("net_revenue", "gross_profit"):
+        if col in excel_df.columns:
+            excel_df[col] = pd.to_numeric(excel_df[col], errors="coerce").round(2)
+    excel_df = excel_df.rename(
+        columns={
+            "date": "Date",
+            "order_id": "Order ID",
+            "line_id": "Line ID",
+            "customer_name": "Customer",
+            "customer_segment": "Segment",
+            "product_name": "Product",
+            "category": "Category",
+            "store_name": "Store",
+            "store_city": "Store City",
+            "quantity": "Qty",
+            "net_revenue": "Net Revenue (MAD)",
+            "gross_profit": "Gross Profit (MAD)",
+        }
+    )
+    return (
+        "sep=;\r\n" + excel_df.to_csv(index=False, sep=";", decimal=",")
+    ).encode("utf-8-sig")
+
 def render_transaction_explorer(
     df: pd.DataFrame | None,
     *,
@@ -933,29 +965,7 @@ def render_transaction_explorer(
         searched_df = filter_transactions_by_search(df, search_query)
         export_df = select_transaction_columns(searched_df)
 
-        excel_df = export_df.copy()
-        for col in ("net_revenue", "gross_profit"):
-            if col in excel_df.columns:
-                excel_df[col] = pd.to_numeric(excel_df[col], errors="coerce").round(2)
-        excel_df = excel_df.rename(
-            columns={
-                "date": "Date",
-                "order_id": "Order ID",
-                "line_id": "Line ID",
-                "customer_name": "Customer",
-                "customer_segment": "Segment",
-                "product_name": "Product",
-                "category": "Category",
-                "store_name": "Store",
-                "store_city": "Store City",
-                "quantity": "Qty",
-                "net_revenue": "Net Revenue (MAD)",
-                "gross_profit": "Gross Profit (MAD)",
-            }
-        )
-        excel_csv_bytes = (
-            "sep=;\r\n" + excel_df.to_csv(index=False, sep=";", decimal=",")
-        ).encode("utf-8-sig")
+        excel_csv_bytes = dataframe_to_excel_csv_bytes(export_df)
 
         with export_col:
             st.download_button(

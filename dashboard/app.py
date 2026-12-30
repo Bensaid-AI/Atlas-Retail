@@ -102,6 +102,21 @@ def main() -> None:
     )
     render_top_navbar()
     render_global_filters()
+    active = st.session_state.get("active_filters", {})
+    if active.get("start_date") and active.get("end_date"):
+        import pandas as pd
+        start, end = pd.Timestamp(active["start_date"]), pd.Timestamp(active["end_date"])
+        partial = " Partial boundary months are included." if start.day != 1 or not end.is_month_end else ""
+        st.caption(f"Selected period: {start.date()} to {end.date()}.{partial} "
+                   "AOV uses revenue and distinct orders within the same filters; "
+                   "category filters may include only part of an order.")
+    from dashboard.utils.database import get_database_info
+    from retail_bi.analytics.exceptions import DataAccessError
+    try:
+        published = (get_database_info().get("manifest") or {}).get("published_at", "Unavailable")
+        st.caption(f"Warehouse published (UTC): {published}")
+    except DataAccessError:
+        pass  # The filter bar already displays the warehouse error.
     navigation.run()
 
 

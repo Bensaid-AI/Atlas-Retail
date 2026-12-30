@@ -611,6 +611,7 @@ def render_global_filters(
             filtered_df = analytical_df.iloc[0:0].copy()
 
     st.session_state[STATE_FILTERED_DF] = filtered_df
+    st.session_state["all_analytical_data"] = analytical_df
     st.session_state[STATE_RAW_ROW_COUNT] = int(len(analytical_df))
     st.session_state[STATE_FILTERED_ROW_COUNT] = int(len(filtered_df))
     st.session_state[STATE_ACTIVE_FILTERS] = {

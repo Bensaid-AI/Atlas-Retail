@@ -7,6 +7,7 @@ Read-only governance page displaying:
 """
 
 import streamlit as st
+from pathlib import Path
 
 from dashboard.components.data_quality import (
     DEFAULT_LATEST_QUALITY_REPORT,
@@ -21,8 +22,9 @@ from dashboard.components.data_quality import (
 from dashboard.components.filters import STATE_FILTERED_DF
 
 latest_report, latest_error = load_quality_report(DEFAULT_LATEST_QUALITY_REPORT)
-published_report, _ = load_quality_report(DEFAULT_PUBLISHED_QUALITY_REPORT)
 manifest, warehouse_fact_count, warehouse_error = load_warehouse_metadata()
+published_path = (manifest or {}).get("quality_report_path") or DEFAULT_PUBLISHED_QUALITY_REPORT
+published_report, _ = load_quality_report(Path(published_path))
 
 render_etl_status_cards(
     latest_report=latest_report,

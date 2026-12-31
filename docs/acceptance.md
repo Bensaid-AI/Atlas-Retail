@@ -14,11 +14,11 @@ earlier `verification.md`; it does not claim completion of the excluded delivera
 | pp. 4-5: ETL and warehouse | Two full-size flows completed in the new environment. Each published 47,145 facts, four dimensions including all 699 dates, and identical financial totals. All 13 quality checks passed. | Per-run manifests and `quality` in acceptance JSON |
 | pp. 4, 9: reconciliation and failure safety | 50,150 raw = 47,145 accepted + 2,505 cancelled + 100 duplicate removals + 400 rejected. Fresh-environment suite includes a real controlled Prefect failure and verifies unchanged prior publication. | Quality JSON; `tests/test_prefect_flow.py` |
 | pp. 6-7: dashboard and filters | All five pages pass AppTest. Agadir + Electronics exports 4,605 rows: revenue 66,923,562.20 MAD, profit 13,187,279.20 MAD, 3,326 orders and 13,714 units. January-March 2026 yields 482 rows and revenue 6,893,224.35 MAD. All five empty states and reset pass. | `dashboard` in acceptance JSON; `scripts/verify_dashboard.py` |
-| p. 7: browser CSV download | Page filters and transaction count observed in the browser. The download tool failed while waiting for the file; Chrome connector unavailable. The exact CSV encoder output passed reconciliation, but browser download completion is not verified. | Manual check below |
+| p. 7: browser CSV download | User confirmed that the CSV downloaded and opened correctly after following the manual-check guidance. The exact CSV encoder output separately passed automated reconciliation. | User confirmation; manual-check record below |
 | p. 8: benchmark | Fresh-environment benchmark passes exact output equality at 50k and 250k. Three-repeat median baseline/vector times: 1.6447/0.1380 s and 8.1777/0.7074 s. Peak allocations: 0.07/5.24 MiB and 0.06/26.08 MiB. | `reports/benchmark_results.json` |
 | p. 9: automation | Active cron `0 6 * * *`, Africa/Casablanca; deployment concurrency limit 1. Previously triggered deployment run confirmed Completed through the API. The assignment accepts a scheduled **or manually triggered** successful run; no overnight wait is required. | `prefect_deployment` in acceptance JSON |
 | p. 9: tests | **105 passed in 37.74 seconds** in the newly installed environment. No failed or skipped cases reported. | `tests` in acceptance JSON |
-| p. 10: contributions | Git-based roles, commits, test-file attribution, later modifications and AI assistance recorded. Unconfirmed full names remain Git labels. | `docs/contributions.md` |
+| p. 10: contributions | Git-based roles, commits, test-file attribution, later modifications and AI assistance recorded. Student names supplied by the user are linked to their Git author labels. | `docs/contributions.md` |
 | p. 10: source submission | Source ZIP builder includes code, configuration example, dependencies, generator, tests, docs and measured evidence. File hashes and ZIP CRCs are checked. Environments, local databases, report and presentation are excluded. | `scripts/build_submission.py` |
 
 ## Dataset choice and reproducibility
@@ -40,7 +40,14 @@ The detailed local verification copy is under `tmp/remaining-checks/project/`.
 Its temporary absolute paths are replaced by `<verification-workspace>` in the
 portable acceptance JSON. These are evidence references, not required runtime paths.
 
-## Remaining browser check
+## Completed manual browser check
+
+The user confirmed: "the CSV downloaded and opened correctly". This closes the
+download/save/open check on the user's local dashboard. It is user-observed evidence,
+not an automated browser-tool pass. The user did not supply manual financial sums;
+financial reconciliation is supported by the separate automated export checks.
+
+To repeat the check:
 
 In a normal browser, open the dashboard after ETL. Select Agadir and Electronics,
 open Data Quality & Detail, and click **Export CSV (Excel)**. Confirm a file is saved.
@@ -49,10 +56,10 @@ The export includes Excel's separator directive. For the current default dataset
 expect 4,605 rows and the sums above. The preserved legacy dashboard instead yields
 revenue 67,465,788.27 MAD and profit 13,729,505.27 MAD for the same filters.
 
-This is a tooling limitation in this session, not a demonstrated application defect.
-One attempt was blocked by the approval-review service reporting insufficient
-credits; subsequent retries failed with an expired browser continuation. No download
-success is claimed. Full display names for three Git authors also need team confirmation.
+The earlier browser-tool attempts were inconclusive: one approval-review attempt
+reported insufficient credits and later retries had expired continuations. The
+subsequent user confirmation resolves the manual download check. The user also
+confirmed the remaining student display names in `docs/contributions.md`.
 
 ## Build and inspect the technical package
 

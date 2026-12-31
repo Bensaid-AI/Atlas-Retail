@@ -43,7 +43,8 @@ the original price scenario. ETL never regenerates or overwrites source inputs.
   transaction rows. The browser tool could not retrieve the download. The exact
   Excel CSV encoder used by the button was subsequently verified through the
   Streamlit application acceptance script; browser download-manager completion
-  remains a manual check.
+  was subsequently confirmed by the user: the CSV downloaded and opened correctly.
+  See `acceptance.md` for the distinction between user observation and automated checks.
 - Source API, Prefect server and served runner must stay running for daily refresh.
   This is not an operating-system startup service. The schedule follows Casablanca
   local time, including timezone changes.

@@ -1,16 +1,17 @@
 # Contribution log
 
 Evidence: local Git history through `867d271`, inspected on 30 December 2026.
-Roles below follow the team's stated division. Git author labels are retained where
-a full name has not been confirmed. Commits show recorded authorship, not proof
+Roles below follow the team's stated division. Display names for Students 2-4
+were confirmed by the user; Git author labels remain alongside them for traceability.
+Commits show recorded authorship, not proof
 of who independently wrote or personally tested every line.
 
 | Member / Git author | Responsibility and observed contribution | Representative commits | Test evidence in repository |
 |---|---|---|---|
 | Student 1 - Abdellah KHOUDEN / `Abdellah` | Project structure; synthetic source generation; CSV, Excel, SQLite and HTTP extraction; source dictionary and API instructions | `fa5d158`, `0daaeef`, `7459820`, `6f9b0dd` | `tests/test_extract.py`, introduced in `0daaeef` |
-| Student 2 / `Noura` | Transformation, enrichment, quarantine and quality gate; initial ETL entry points | `b5c97d1` | `tests/test_transform.py`, introduced in that commit |
-| Student 3 / `diku-div` | DuckDB star schema, staged publication, warehouse dictionary and loading validation | `d530045` | `tests/test_pipeline.py`, introduced in that commit |
-| Student 4 / `abderrahim` | Independent analytics package, KPI formulas, filters, OLAP, rankings, monthly series and business insights | `fbe3d97` | `test_filters.py`, `test_insights.py`, `test_kpis.py`, `test_olap.py`, `test_rankings.py`, `test_trends.py` |
+| Student 2 - Noura / `Noura` | Transformation, enrichment, quarantine and quality gate; initial ETL entry points | `b5c97d1` | `tests/test_transform.py`, introduced in that commit |
+| Student 3 - Youness Marjane / `diku-div` | DuckDB star schema, staged publication, warehouse dictionary and loading validation | `d530045` | `tests/test_pipeline.py`, introduced in that commit |
+| Student 4 - abderrahim Bensaid / `abderrahim` | Independent analytics package, KPI formulas, filters, OLAP, rankings, monthly series and business insights | `fbe3d97` | `test_filters.py`, `test_insights.py`, `test_kpis.py`, `test_olap.py`, `test_rankings.py`, `test_trends.py` |
 | Student 5 / `Younes Hammou` | Read-only dashboard database access, five pages, shared filters, charts, search, pagination and CSV export | `7c36df7` through `e64ffc5` | `scripts/test_dashboard_database.py`; `tests/test_data_quality_dashboard.py`, `test_dashboard_filter_chips.py`, `test_monthly_growth_chart.py` |
 
 ## Later integration changes and AI assistance
@@ -30,8 +31,9 @@ merely because it modifies that teammate's module.
 The final acceptance work after these commits is recorded separately in
 `docs/acceptance.md`; it is not evidence of additional personal test runs by each
 student. All members should review their changes and be able to explain the full
-pipeline. Full display names for authors `Noura`, `diku-div` and `abderrahim`
-remain to be confirmed by the team; no surname is inferred from an email address.
+pipeline. The user confirmed `Noura` as Noura, `diku-div` as Youness Marjane,
+and `abderrahim` as abderrahim Bensaid. Noura is recorded exactly as supplied,
+without inventing a surname.
 
 ## Changes to earlier work
 

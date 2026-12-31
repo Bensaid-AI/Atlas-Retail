@@ -472,8 +472,11 @@
     "excel_payload_reconciles": true
   },
   "browser_download": {
-    "status": "unverified",
-    "reason": "Download event/path tool failed with expired continuation; alternate Chrome connector unavailable. CSV content reconciliation passed."
+    "status": "passed_user_confirmed",
+    "evidence_source": "User confirmation in conversation",
+    "observation": "The CSV downloaded and opened correctly.",
+    "scope": "Manual download and opening on the local dashboard; manual financial sums were not reported. Automated CSV-content reconciliation is recorded separately.",
+    "prior_tool_limitation": "Browser download event/path failed with expired continuation; alternative Chrome connector unavailable."
   },
   "prefect_deployment": {
     "deployment_id": "66d9ed8c-d639-42e0-a6a5-fe7ee616470f",
@@ -520,5 +523,10 @@
       "temporary files",
       "credentials"
     ]
+  },
+  "confirmed_student_names": {
+    "Noura": "Noura",
+    "diku-div": "Youness Marjane",
+    "abderrahim": "abderrahim Bensaid"
   }
 }

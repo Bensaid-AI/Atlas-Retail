@@ -1,0 +1,34 @@
+{
+  "run_id": "20261219_130101_936955",
+  "raw": 50150,
+  "accepted": 47145,
+  "cancelled": 2505,
+  "duplicates_removed": 100,
+  "rejected": 400,
+  "rejection_reasons": {
+    "line_id_en_conflit": 100,
+    "date_invalide": 50,
+    "quantite_invalide": 50,
+    "remise_invalide": 50,
+    "magasin_inconnu": 50,
+    "client_inconnu": 50,
+    "produit_inconnu": 50
+  },
+  "checks": {
+    "colonnes_fait_completes": true,
+    "cles_non_nulles": true,
+    "types_explicites": true,
+    "cles_dimensions_uniques": true,
+    "validite_metier": true,
+    "cout_unitaire_conserve": true,
+    "faits_non_vides": true,
+    "line_id_uniques": true,
+    "cles_etrangeres": true,
+    "reconciliation_lignes": true,
+    "coherence_financiere": true,
+    "totaux_reconcilies": true,
+    "taux_de_rejet_acceptable": true
+  },
+  "published": true,
+  "timestamp": "2026-12-19T13:23:32.178389+00:00"
+}

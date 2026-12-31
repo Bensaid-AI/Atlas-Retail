@@ -1,0 +1,16 @@
+{
+  "run_id": "20261219_132722_103249",
+  "snapshot_file": "atlas_retail_20261219_132722_103249.duckdb",
+  "snapshot_path": "warehouse/atlas_retail_20261219_132722_103249.duckdb",
+  "published_at": "2026-12-19T13:27:22.815336+00:00",
+  "table_counts": {
+    "dim_date": 699,
+    "dim_product": 100,
+    "dim_customer": 1000,
+    "dim_store": 8,
+    "fact_sales": 47145
+  },
+  "total_net_revenue": 343078631.88,
+  "total_cost": 273115811.01,
+  "total_gross_profit": 69962820.87
+}

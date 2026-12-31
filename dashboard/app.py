@@ -11,11 +11,13 @@ from pathlib import Path
 
 import streamlit as st
 
-# Ensure the project root is importable when launched via `streamlit run dashboard/app.py`.
+# Ensure the project root and src/ package layout are importable on Streamlit Cloud.
 DASHBOARD_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = DASHBOARD_DIR.parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+SRC_DIR = PROJECT_ROOT / "src"
+for _path in (PROJECT_ROOT, SRC_DIR):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 from dashboard.components.filters import render_global_filters  # noqa: E402
 from dashboard.components.layout import (  # noqa: E402

@@ -108,3 +108,10 @@ $RECYCLE.BIN/
 .spyderproject
 .spyproject
 .ipynb_checkpoints/
+
+# Published snapshot & quality artifacts required for Streamlit Community Cloud
+!warehouse/current.json
+!warehouse/atlas_retail_*.duckdb
+!data/processed/quality_report.json
+!data/rejected/quality_report.json
+!data/rejected/rejected_sales.parquet

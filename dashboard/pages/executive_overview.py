@@ -1,10 +1,10 @@
 """Executive Overview page for Atlas Retail BI."""
 
 import streamlit as st
-import plotly.express as px
 from retail_bi.analytics.comparison import compare_previous_period
 
 from dashboard.components.charts import (
+    render_gross_profit_trend_chart,
     render_monthly_growth_chart,
     render_revenue_trend_chart,
 )
@@ -18,13 +18,10 @@ render_monthly_growth_chart(
     filtered_df,
     trend_df=trend_df if not trend_df.empty else None,
 )
-
-if not trend_df.empty and "gross_profit" in trend_df:
-    figure = px.line(trend_df, x="year_month", y="gross_profit", markers=True,
-                     title="Monthly Gross Profit (MAD)",
-                     labels={"year_month": "Month", "gross_profit": "Gross profit (MAD)"})
-    figure.update_traces(line_color="#4F4599")
-    st.plotly_chart(figure, width="stretch")
+render_gross_profit_trend_chart(
+    filtered_df,
+    trend_df=trend_df if not trend_df.empty else None,
+)
 
 active = st.session_state.get("active_filters", {})
 all_data = st.session_state.get("all_analytical_data")

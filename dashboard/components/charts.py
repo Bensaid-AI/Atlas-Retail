@@ -433,64 +433,27 @@ def build_revenue_trend_figure(trend_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def render_revenue_trend_chart(
-    df: pd.DataFrame | None,
+def _trend_unit_scale(series: pd.Series) -> tuple[float, str]:
+    """Return ``(scale, unit_label)`` for monthly MAD area trend charts."""
+    numeric = pd.to_numeric(series, errors="coerce")
+    max_abs = float(numeric.abs().max()) if numeric.notna().any() else 0.0
+    if max_abs >= 1_000_000:
+        return 1_000_000.0, f"Millions {CURRENCY_CODE}"
+    if max_abs >= 1_000:
+        return 1_000.0, f"Thousands {CURRENCY_CODE}"
+    return 1.0, CURRENCY_CODE
+
+
+def _render_monthly_area_trend_card(
     *,
-    warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
-) -> pd.DataFrame:
-    """Render the interactive monthly Net Revenue chart on Executive Overview."""
-
-    verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
-    trend_df, error_message = compute_monthly_revenue_trend(
-        df,
-        verified_months=verified_months,
-    )
-
-    if error_message:
-        st.error(error_message)
-        return pd.DataFrame()
-
-    if trend_df.empty:
-        with st.container(border=True, key="atlas_card_revenue_trend_empty"):
-            st.info(
-                "No sales data available for the selected filters to display "
-                "the monthly revenue trend. Adjust or reset the filters to "
-                "view revenue over time."
-            )
-        return trend_df
-
-    ordered_trend = trend_df.sort_values("month_start", ascending=True).reset_index(drop=True)
-    numeric_rev = pd.to_numeric(ordered_trend["net_revenue"], errors="coerce")
-    max_rev = float(numeric_rev.max()) if numeric_rev.notna().any() else 0.0
-    if max_rev >= 1_000_000:
-        scale = 1_000_000.0
-        unit_label = f"Millions {CURRENCY_CODE}"
-    elif max_rev >= 1_000:
-        scale = 1_000.0
-        unit_label = f"Thousands {CURRENCY_CODE}"
-    else:
-        scale = 1.0
-        unit_label = CURRENCY_CODE
-
-    points: list[dict[str, object]] = []
-    for _, row in ordered_trend.iterrows():
-        rev_val = pd.to_numeric(row.get("net_revenue"), errors="coerce")
-        growth_val = pd.to_numeric(row.get("monthly_growth_pct"), errors="coerce")
-        orders_val = pd.to_numeric(row.get("order_count"), errors="coerce")
-        margin_val = pd.to_numeric(row.get("gross_margin_pct"), errors="coerce")
-        dt = pd.to_datetime(row["month_start"])
-        points.append(
-            {
-                "label": dt.strftime("%b %Y"),
-                "y": None if pd.isna(rev_val) else float(rev_val) / scale,
-                "rev_text": "N/A" if pd.isna(rev_val) else f"{float(rev_val):,.2f}",
-                "growth": None if pd.isna(growth_val) else float(growth_val),
-                "orders": "N/A" if pd.isna(orders_val) else f"{int(orders_val):,}",
-                "margin": "N/A" if pd.isna(margin_val) else f"{float(margin_val):.2f}%",
-                "margin_pct": 0.0 if pd.isna(margin_val) else max(0.0, min(100.0, float(margin_val))),
-            }
-        )
-
+    points: list[dict[str, object]],
+    title: str,
+    subtitle: str,
+    metric_label: str,
+    unit_label: str,
+    container_key: str,
+) -> None:
+    """Render an offline interactive SVG gradient area chart card with hover tooltip."""
     is_dark = st.session_state.get("atlas_theme_mode", "light") == "dark"
     palette = (
         {
@@ -540,7 +503,14 @@ def render_revenue_trend_chart(
         }
     )
 
-    payload_json = json.dumps({"points": points, "unit": unit_label, "currency": CURRENCY_CODE, "palette": palette})
+    payload_json = json.dumps(
+        {
+            "points": points,
+            "unit": unit_label,
+            "currency": CURRENCY_CODE,
+            "palette": palette,
+        }
+    )
     html_doc = f"""<!DOCTYPE html>
 <html>
 <head>
@@ -617,8 +587,8 @@ def render_revenue_trend_chart(
 </head>
 <body>
 <div id="wrap">
-  <div id="title">Monthly Net Revenue Trend ({unit_label})</div>
-  <div id="subtitle">Aggregated by calendar month • Completed orders only</div>
+  <div id="title">{title}</div>
+  <div id="subtitle">{subtitle}</div>
   <svg id="chart"></svg>
   <div id="tooltip">
     <div class="tt-top">
@@ -628,9 +598,9 @@ def render_revenue_trend_chart(
       </span>
       <span class="tt-badge"><span class="tt-dot"></span>Monthly Report</span>
     </div>
-    <div class="tt-label">Total Revenue</div>
+    <div class="tt-label">{metric_label}</div>
     <div class="tt-val-row">
-      <span class="tt-val" id="tt-rev"></span>
+      <span class="tt-val" id="tt-val"></span>
       <span class="tt-cur">{CURRENCY_CODE}</span>
     </div>
     <div class="tt-growth-row">
@@ -685,8 +655,11 @@ function draw() {{
   const ch = H - pad.t - pad.b;
 
   const validYs = pts.map(p => p.y).filter(v => v !== null && isFinite(v));
-  const maxY = validYs.length ? Math.max(...validYs, 0) : 1;
-  const niceMax = maxY <= 0 ? 1 : maxY * 1.12;
+  const rawMaxY = validYs.length ? Math.max(...validYs, 0) : 1;
+  const rawMinY = validYs.length ? Math.min(...validYs, 0) : 0;
+  const niceMax = rawMaxY <= 0 && rawMinY >= 0 ? 1 : (rawMaxY > 0 ? rawMaxY * 1.12 : 0);
+  const niceMin = rawMinY < 0 ? rawMinY * 1.12 : 0;
+  const span = (niceMax - niceMin) || 1;
   const ticks = 5;
 
   const defs = el("defs");
@@ -699,16 +672,17 @@ function draw() {{
 
   // Horizontal grid + Y ticks
   for (let i = 0; i <= ticks; i++) {{
-    const val = (niceMax / ticks) * i;
+    const val = niceMin + (span / ticks) * i;
     const y = pad.t + ch - (i / ticks) * ch;
     svg.appendChild(el("line", {{ x1: pad.l, y1: y, x2: W - pad.r, y2: y, stroke: pal.grid, "stroke-width": 1 }}));
     const lbl = el("text", {{ x: pad.l - 10, y: y + 4, "text-anchor": "end", fill: pal.tick, "font-size": 11 }});
-    lbl.textContent = val >= 10 ? val.toFixed(0) : val.toFixed(1).replace(/\\.0$/, "");
+    lbl.textContent = Math.abs(val) >= 10 ? val.toFixed(0) : val.toFixed(1).replace(/\\.0$/, "");
     svg.appendChild(lbl);
   }}
 
   const xAt = i => pts.length <= 1 ? pad.l + cw / 2 : pad.l + (i / (pts.length - 1)) * cw;
-  const yAt = v => pad.t + ch - (v / niceMax) * ch;
+  const yAt = v => pad.t + ch - ((v - niceMin) / span) * ch;
+  const baseY = yAt(Math.max(niceMin, Math.min(niceMax, 0)));
 
   // Build segments (preserve gaps for missing months)
   let segs = [], cur = [];
@@ -720,7 +694,7 @@ function draw() {{
 
   segs.forEach(s => {{
     const lineD = s.map((pt, idx) => `${{idx ? "L" : "M"}} ${{pt[0].toFixed(2)}} ${{pt[1].toFixed(2)}}`).join(" ");
-    const areaD = `${{lineD}} L ${{s[s.length-1][0].toFixed(2)}} ${{(pad.t + ch).toFixed(2)}} L ${{s[0][0].toFixed(2)}} ${{(pad.t + ch).toFixed(2)}} Z`;
+    const areaD = `${{lineD}} L ${{s[s.length-1][0].toFixed(2)}} ${{baseY.toFixed(2)}} L ${{s[0][0].toFixed(2)}} ${{baseY.toFixed(2)}} Z`;
     svg.appendChild(el("path", {{ d: areaD, fill: "url(#areaGrad)" }}));
     svg.appendChild(el("path", {{ d: lineD, fill: "none", stroke: "#9B59B6", "stroke-width": 2.3, "stroke-linejoin": "round" }}));
   }});
@@ -764,7 +738,7 @@ function draw() {{
     ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("opacity", 1);
 
     document.getElementById("tt-month").textContent = p.label;
-    document.getElementById("tt-rev").textContent = p.rev_text;
+    document.getElementById("tt-val").textContent = p.val_text;
     document.getElementById("tt-orders").textContent = p.orders;
     document.getElementById("tt-margin").textContent = p.margin;
     document.getElementById("tt-bar").style.width = `${{p.margin_pct.toFixed(1)}}%`;
@@ -822,10 +796,169 @@ new ResizeObserver(draw).observe(wrap);
 </body>
 </html>"""
 
-    with st.container(border=True, key="atlas_card_revenue_trend"):
+    with st.container(border=True, key=container_key):
         components.html(html_doc, height=424, scrolling=False)
 
+
+def _compute_monthly_metric_growth(
+    ordered_trend: pd.DataFrame,
+    value_col: str,
+) -> list[float | None]:
+    """Compute consecutive-calendar-month MoM growth (%) for a monthly series."""
+    if ordered_trend.empty or value_col not in ordered_trend.columns:
+        return []
+    periods = pd.to_datetime(ordered_trend["month_start"]).dt.to_period("M")
+    values = pd.to_numeric(ordered_trend[value_col], errors="coerce").astype("float64")
+    val_lookup = pd.Series(values.to_numpy(), index=periods)
+    status_lookup: pd.Series | None = None
+    if "data_status" in ordered_trend.columns:
+        status_lookup = pd.Series(
+            ordered_trend["data_status"].astype("string").to_numpy(),
+            index=periods,
+        )
+
+    growth_values: list[float | None] = []
+    for idx, period in enumerate(periods):
+        curr_val = values.iloc[idx]
+        curr_status = status_lookup.iloc[idx] if status_lookup is not None else None
+        prev_period = period - 1
+        prev_val = val_lookup.get(prev_period, np.nan)
+        prev_status = (
+            status_lookup.get(prev_period, None) if status_lookup is not None else None
+        )
+        if (
+            pd.isna(curr_val)
+            or not np.isfinite(float(curr_val))
+            or pd.isna(prev_val)
+            or not np.isfinite(float(prev_val))
+            or float(prev_val) <= 0.0
+            or curr_status == "missing_or_incomplete"
+            or prev_status == "missing_or_incomplete"
+        ):
+            growth_values.append(None)
+        else:
+            growth_values.append(
+                ((float(curr_val) - float(prev_val)) / float(prev_val)) * 100.0
+            )
+    return growth_values
+
+
+def render_revenue_trend_chart(
+    df: pd.DataFrame | None,
+    *,
+    warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
+) -> pd.DataFrame:
+    """Render the interactive monthly Net Revenue chart on Executive Overview."""
+
+    verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
+    trend_df, error_message = compute_monthly_revenue_trend(
+        df,
+        verified_months=verified_months,
+    )
+
+    if error_message:
+        st.error(error_message)
+        return pd.DataFrame()
+
+    if trend_df.empty:
+        with st.container(border=True, key="atlas_card_revenue_trend_empty"):
+            st.info(
+                "No sales data available for the selected filters to display "
+                "the monthly revenue trend. Adjust or reset the filters to "
+                "view revenue over time."
+            )
+        return trend_df
+
+    ordered_trend = trend_df.sort_values("month_start", ascending=True).reset_index(drop=True)
+    scale, unit_label = _trend_unit_scale(ordered_trend["net_revenue"])
+
+    points: list[dict[str, object]] = []
+    for _, row in ordered_trend.iterrows():
+        rev_val = pd.to_numeric(row.get("net_revenue"), errors="coerce")
+        growth_val = pd.to_numeric(row.get("monthly_growth_pct"), errors="coerce")
+        orders_val = pd.to_numeric(row.get("order_count"), errors="coerce")
+        margin_val = pd.to_numeric(row.get("gross_margin_pct"), errors="coerce")
+        dt = pd.to_datetime(row["month_start"])
+        points.append(
+            {
+                "label": dt.strftime("%b %Y"),
+                "y": None if pd.isna(rev_val) else float(rev_val) / scale,
+                "val_text": "N/A" if pd.isna(rev_val) else f"{float(rev_val):,.2f}",
+                "growth": None if pd.isna(growth_val) else float(growth_val),
+                "orders": "N/A" if pd.isna(orders_val) else f"{int(orders_val):,}",
+                "margin": "N/A" if pd.isna(margin_val) else f"{float(margin_val):.2f}%",
+                "margin_pct": 0.0 if pd.isna(margin_val) else max(0.0, min(100.0, float(margin_val))),
+            }
+        )
+
+    _render_monthly_area_trend_card(
+        points=points,
+        title=f"Monthly Net Revenue Trend ({unit_label})",
+        subtitle="Aggregated by calendar month • Completed orders only",
+        metric_label="Total Revenue",
+        unit_label=unit_label,
+        container_key="atlas_card_revenue_trend",
+    )
+
     return trend_df
+
+
+def render_gross_profit_trend_chart(
+    df: pd.DataFrame | None,
+    *,
+    trend_df: pd.DataFrame | None = None,
+    warehouse_dir: Path | str = DEFAULT_WAREHOUSE_DIR,
+) -> pd.DataFrame:
+    """Render the interactive monthly Gross Profit chart matching the Net Revenue Trend card."""
+    if trend_df is None:
+        verified_months = get_verified_calendar_months(warehouse_dir=warehouse_dir)
+        trend_df, error_message = compute_monthly_revenue_trend(
+            df,
+            verified_months=verified_months,
+        )
+        if error_message:
+            st.error(error_message)
+            return pd.DataFrame()
+
+    if trend_df.empty or "gross_profit" not in trend_df.columns:
+        return pd.DataFrame()
+
+    ordered_trend = trend_df.sort_values("month_start", ascending=True).reset_index(drop=True)
+    gp_series = pd.to_numeric(ordered_trend["gross_profit"], errors="coerce")
+    if gp_series.isna().all():
+        return pd.DataFrame()
+
+    scale, unit_label = _trend_unit_scale(gp_series)
+    growth_values = _compute_monthly_metric_growth(ordered_trend, "gross_profit")
+
+    points: list[dict[str, object]] = []
+    for idx, row in ordered_trend.iterrows():
+        gp_val = gp_series.iloc[idx]
+        orders_val = pd.to_numeric(row.get("order_count"), errors="coerce")
+        margin_val = pd.to_numeric(row.get("gross_margin_pct"), errors="coerce")
+        dt = pd.to_datetime(row["month_start"])
+        points.append(
+            {
+                "label": dt.strftime("%b %Y"),
+                "y": None if pd.isna(gp_val) else float(gp_val) / scale,
+                "val_text": "N/A" if pd.isna(gp_val) else f"{float(gp_val):,.2f}",
+                "growth": growth_values[idx],
+                "orders": "N/A" if pd.isna(orders_val) else f"{int(orders_val):,}",
+                "margin": "N/A" if pd.isna(margin_val) else f"{float(margin_val):.2f}%",
+                "margin_pct": 0.0 if pd.isna(margin_val) else max(0.0, min(100.0, float(margin_val))),
+            }
+        )
+
+    _render_monthly_area_trend_card(
+        points=points,
+        title=f"Monthly Gross Profit Trend ({unit_label})",
+        subtitle="Aggregated by calendar month • Completed orders only",
+        metric_label="Gross Profit",
+        unit_label=unit_label,
+        container_key="atlas_card_gross_profit_trend",
+    )
+
+    return ordered_trend
 
 
 def _unavailable_growth_reason(

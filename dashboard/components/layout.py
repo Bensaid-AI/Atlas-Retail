@@ -227,10 +227,96 @@ html body div[class*="equpb2c1"] {
 [data-testid="stMultiSelect"] svg path[fill="none"],
 [data-testid="stSelectbox"] svg path[fill="none"],
 [data-testid="stDateInput"] svg path[fill="none"],
+[data-testid="stDateInputCalendar"] svg path[fill="none"],
 [data-testid="stMultiSelect"] svg rect[fill="none"],
 [data-testid="stSelectbox"] svg rect[fill="none"],
-[data-testid="stDateInput"] svg rect[fill="none"] {
+[data-testid="stDateInput"] svg rect[fill="none"],
+[data-testid="stDateInputCalendar"] svg rect[fill="none"] {
     fill: none !important;
+}
+
+/* Dark mode: Date input segments, help icons, and calendar popup (Streamlit 1.68+ React Aria) */
+html body [data-testid="stDateInputField"] *,
+html body [data-testid="stDateInputFieldsScroller"] *,
+html body [data-testid="stDateInput"] [role="spinbutton"],
+html body [data-testid="stDateInput"] [data-type],
+html body [data-testid="stDateInput"] [data-rac] span {
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html body [data-testid="stDateInput"] [data-testid="stTooltipIcon"] svg,
+html body [data-testid="stDateInput"] [data-testid="stTooltipHoverTarget"] svg,
+html body [data-testid="stPopoverBody"] [data-testid="stTooltipIcon"] svg,
+html body [data-testid="stPopoverBody"] [data-testid="stTooltipHoverTarget"] svg {
+    color: var(--geist-text-secondary) !important;
+    stroke: var(--geist-text-secondary) !important;
+}
+
+html body [data-testid="stDateInputCalendar"],
+html body [data-testid="stDateInputCalendar"] * {
+    color: #FFFFFF !important;
+}
+
+html body [data-testid="stDateInputCalendar"] header,
+html body [data-testid="stDateInputCalendar"] header button,
+html body [data-testid="stDateInputCalendar"] header [role="button"],
+html body [data-testid="stDateInputCalendar"] select,
+html body [data-testid="stDateInputCalendar"] select option,
+html body [data-testid="stDateInputCalendar"] [role="listbox"] {
+    background-color: var(--geist-surface-subtle) !important;
+    color: #FFFFFF !important;
+    border-color: var(--geist-border-strong) !important;
+}
+
+html body [data-testid="stDateInputCalendar"] header button {
+    background-color: transparent !important;
+}
+
+html body [data-testid="stDateInputCalendar"] header button:hover,
+html body [data-testid="stDateInputCalendar"] header [role="button"]:hover {
+    background-color: var(--geist-surface-active) !important;
+}
+
+html body [data-testid="stDateInputCalendar"] svg,
+html body [data-testid="stDateInputCalendar"] header svg,
+html body [data-testid="stDateInputCalendar"] button svg {
+    color: #FFFFFF !important;
+    stroke: #FFFFFF !important;
+}
+
+html body [data-testid="stDateInputCalendar"] th,
+html body [data-testid="stDateInputCalendar"] thead * {
+    color: #D4D4DC !important;
+}
+
+html body [data-testid="stDateInputCalendar"] [data-outside-month],
+html body [data-testid="stDateInputCalendar"] [data-outside-month] *,
+html body [data-testid="stDateInputCalendar"] [data-disabled="true"] {
+    color: rgba(255, 255, 255, 0.45) !important;
+}
+
+html body [data-testid="stDateInputCalendar"] [data-selected="true"],
+html body [data-testid="stDateInputCalendar"] [aria-selected="true"] > div {
+    background-color: #5B50A3 !important;
+    color: #FFFFFF !important;
+    border-color: #5B50A3 !important;
+}
+
+html body [data-testid="stDateInputCalendar"] [role="gridcell"] > div:hover {
+    background-color: var(--geist-surface-active) !important;
+    color: #FFFFFF !important;
+}
+
+html body [data-testid="stDateInputQuickSelectPopover"],
+html body [data-testid="stDateInputQuickSelectPopover"] * {
+    background-color: var(--geist-surface-subtle) !important;
+    color: #FFFFFF !important;
+}
+
+html body [data-testid="stDateInputQuickSelectPopover"] button:hover,
+html body [data-testid="stDateInputQuickSelectPopover"] [role="option"]:hover {
+    background-color: var(--geist-surface-active) !important;
 }
 
 [data-testid="stMultiSelect"] input::placeholder,

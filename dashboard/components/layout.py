@@ -233,6 +233,7 @@ html body div[class*="equpb2c1"] {
 [data-testid="stDateInput"] svg rect[fill="none"],
 [data-testid="stDateInputCalendar"] svg rect[fill="none"] {
     fill: none !important;
+    stroke: none !important;
 }
 
 /* Dark mode: Date input segments, help icons, and calendar popup (Streamlit 1.68+ React Aria) */
@@ -269,8 +270,35 @@ html body [data-testid="stDateInputCalendar"] [role="listbox"] {
     border-color: var(--geist-border-strong) !important;
 }
 
+/* Remove white outer border/ring on the calendar month & year dropdown popup (including body-portaled React Aria popovers) */
+html body [data-testid="stDateInputCalendar"] [role="listbox"],
+html body [data-testid="stDateInputCalendar"] div:has(> [role="listbox"]),
+html body [data-testid="stDateInputCalendar"] [data-rac][role="dialog"],
+html body [role="listbox"],
+html body [data-rac]:has(> [role="listbox"]),
+html body [data-rac]:has(> [data-rac] > [role="listbox"]),
+html body [data-trigger="Select"],
+html body [role="dialog"]:has([role="listbox"]),
+html body div:has(> [role="listbox"]) {
+    background-color: var(--geist-surface-subtle) !important;
+    border: none !important;
+    border-color: transparent !important;
+    outline: none !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
+}
+
+html body [data-testid="stDateInputCalendar"] [role="listbox"] *,
+html body [role="listbox"] *,
+html body [data-trigger="Select"] * {
+    border-color: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 html body [data-testid="stDateInputCalendar"] header button {
     background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
 html body [data-testid="stDateInputCalendar"] header button:hover,
@@ -282,7 +310,8 @@ html body [data-testid="stDateInputCalendar"] svg,
 html body [data-testid="stDateInputCalendar"] header svg,
 html body [data-testid="stDateInputCalendar"] button svg {
     color: #FFFFFF !important;
-    stroke: #FFFFFF !important;
+    fill: currentColor !important;
+    stroke: none !important;
 }
 
 html body [data-testid="stDateInputCalendar"] th,
